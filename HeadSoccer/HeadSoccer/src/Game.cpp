@@ -164,6 +164,29 @@ void Game::sendSelection( bool confirmed ) {
 	}
 }
 
+void Game::rematch( ) {
+	auto num = ClientNetwork::getPlayerNum( );
+	if ( num < 1 || num > Protocol::maxPlayers
+		|| SceneHandler::getCurrSceneType( ) != SceneType::Result ) {
+		return;
+	}
+
+	auto select = Protocol::C2S_SelectCharacter{ };
+	select.character = characterSelections_[ num - 1 ].character;
+	select.confirmed = 0;
+	if ( !ClientNetwork::sendPacket( &select, sizeof( select ) ) ) {
+		std::printf( "재시작 요청 전송 실패\n" );
+		return;
+	}
+
+	EventHandler::addEvent(
+		Event{
+			.type = EventType::ChangeScene,
+			.wParam = static_cast<DWORD_PTR>( SceneType::SelectCharacter )
+		}
+	);
+}
+
 bool Game::canBack( ) {
 	auto num = ClientNetwork::getPlayerNum( );
 	return num < 1 || num > Protocol::maxPlayers || characterSelections_[ num - 1 ].confirmed == 0;

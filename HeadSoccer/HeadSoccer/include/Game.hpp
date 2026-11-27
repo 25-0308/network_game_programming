@@ -12,6 +12,7 @@ public:
 	static void release( );
 	static void sendSelection( bool confirmed );
 	static void toggleReady( );
+	static void rematch( );
 	static void restoreSelection( );
 	static bool canBack( );
 

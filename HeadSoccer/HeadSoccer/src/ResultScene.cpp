@@ -92,6 +92,16 @@ void ResultScene::entry( ) {
 		addObject( ObjectType::Background, lose );
 	}
 
+	auto exitBtn = new Button( "result_exit_button", "back_button", true );
+	exitBtn->setName( "result_exit_button" );
+	exitBtn->setPos( PointFloat( 150.f, 665.f ) );
+	addObject( ObjectType::Button, exitBtn );
+
+	auto rematchBtn = new Button( "result_restart_button", "next_button", true );
+	rematchBtn->setName( "result_restart_button" );
+	rematchBtn->setPos( PointFloat( 1130.f, 665.f ) );
+	addObject( ObjectType::Button, rematchBtn );
+
 	Camera::setPos( { 0.f, 0.f } );
 }
 

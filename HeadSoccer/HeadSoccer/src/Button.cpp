@@ -149,6 +149,12 @@ void Button::mouseLbtnClicked( ) {
 			}
 		);
 	}
+	else if ( name == "result_exit_button" ) {
+		PostQuitMessage( 0 );
+	}
+	else if ( name == "result_restart_button" ) {
+		Game::rematch( );
+	}
 	else if ( name == "character_next_button" ) {
 		Game::toggleReady( );
 	}
