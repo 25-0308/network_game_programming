@@ -243,6 +243,19 @@ void Game::handlePacket( const std::vector<char>& packet ) {
 		}
 		break;
 	}
+	case Protocol::PacketType::S2C_EnemyLeft: {
+		if ( packet.size( ) == sizeof( Protocol::S2C_EnemyLeft ) ) {
+			EventHandler::addEvent(
+				Event{
+					.type = EventType::ChangeScene,
+					.wParam = static_cast<DWORD_PTR>( SceneType::Title )
+				}
+			);
+			// 뒤따르는 프레임이 이전 경기 화면을 갱신하지 않도록 바로 전환한다.
+			EventHandler::update( );
+		}
+		break;
+	}
 	case Protocol::PacketType::S2C_Frame: {
 		if ( packet.size( ) == sizeof( Protocol::S2C_Frame ) ) {
 			auto frame = reinterpret_cast<const Protocol::S2C_Frame*>( packet.data( ) );
