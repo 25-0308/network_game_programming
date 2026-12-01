@@ -32,15 +32,7 @@ void Player::update() {
 		return;
     }
 
-	if ( mine && InputHandler::getKeyState( Key::Esc ) == KeyState::Tap ) {
-		EventHandler::addEvent( 
-            Event{
-				.type = EventType::ChangeScene,
-				.wParam = static_cast<DWORD_PTR>( SceneType::Result ),
-            }
-        );
-		return;
-	}
+	// 경기 중 Esc는 Game::step에서 일시정지 요청으로 처리 (결과 화면 전환은 서버 S2C_GameEnd)
 
     // 원격 Player 모드: 키 입력, 중력, 대시, 타이머를 계산하지 않음
     // 위치, HP, 기절, 애니메이션은 S2C_GameState를 받을 때 update( state )에서 적용

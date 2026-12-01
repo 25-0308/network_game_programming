@@ -11,11 +11,12 @@ enum class Phase : std::uint8_t {
 	Select,		// 2명 접속, 캐릭터 선택과 준비
 	Countdown,	// 둘 다 준비, startCountdown초 뒤 경기 시작
 	Playing,	// 경기 중
+	Paused,		// 경기 중 일시정지 (Match::tick, 남은 시간 멈춤)
 };
 
 // 게임 전체 흐름 (게임 로직 스레드에서만 실행)
 // 매 틱 플레이어 작업큐 1P, 2P를 번갈아 전체 작업큐로 가져와 순서대로 실행 -> 단계 진행 -> 클라에 전송
-// 대기 -> 선택 -> 카운트다운 -> 경기 -> (시간 종료) 선택, 도중에 나가면 대기로
+// 대기 -> 선택 -> 카운트다운 -> 경기 (<-> 일시정지) -> (시간 종료) 선택, 도중에 나가면 대기로
 // 패킷 처리, 전송, 소켓 닫기는 여기서만 함
 class GameLogic {
 public:
@@ -54,8 +55,14 @@ private:
 	// 둘 다 준비했으면 카운트다운 시작
 	static void tryStartCountdown( );
 
+	// 경기 중 일시정지는 바로, 재개는 누가 요청하든 resumeCountdown초 뒤 (이미 그 상태면 무시)
+	static void onPause( std::uint8_t playerNum, const Protocol::C2S_Pause& pause );
+
 	// 한 플레이어의 캐릭터와 준비 상태를 두 명 모두에게 알림
 	static void sendSelection( std::uint8_t playerNum );
+
+	// 두 명 모두에게 화면 전환 (S2C_ChangeScene)
+	static void sendScene( Protocol::Scene scene );
 
 	// 랜덤 스테이지와 두 캐릭터로 경기 시작
 	static void startMatch( );
@@ -82,6 +89,9 @@ private:
 	static bool started_;		// 이번 틱에 경기 시작 (render에서 S2C_GameStart 전송)
 	static bool ended_;			// 이번 틱에 시간이 끝남 (render에서 S2C_GameEnd 전송)
 	static bool goalScored_;	// 이번 틱에 골 (render에서 S2C_Goal 전송)
+	static bool pauseChanged_;	// 이번 틱에 일시정지 상태가 바뀜 (render에서 S2C_Pause 전송)
+	static std::uint8_t pausedBy_;	// 마지막으로 일시정지, 재개를 요청한 플레이어
+	static float resumeT_;			// 일시정지가 풀리기까지 남은 시간, 0이면 재개 요청 없음
 
 	// Join 처리 여부 (게임 로직 스레드 기준의 접속 인원, SessionManager와 따로 관리)
 	static std::array<bool, Protocol::maxPlayers> joined_;

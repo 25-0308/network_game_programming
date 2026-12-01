@@ -17,6 +17,9 @@ public:
 	// 경기 중단 시 호출, 남은 시간은 그대로 멈춤
 	static void stopMatch( );
 
+	// stopMatch 후 재개, 멈춘 남은 시간부터 다시 줄어듦 (일시정지 해제용)
+	static void resumeMatch( );
+
 	static std::uint16_t remainTime( ) {
 		return time_;
 	}

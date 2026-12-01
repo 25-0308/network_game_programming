@@ -42,6 +42,15 @@ private:
 	// S2C_Goal의 점수를 GoalManager에 적용하고 골 화면 시작
 	static void applyGoal( const Protocol::S2C_Goal& goal );
 
+	// 경기 중 Esc: 지금과 반대 상태로 C2S_Pause 전송 (실제 정지는 S2C_Pause를 받은 뒤)
+	static void requestPause( );
+
+	// S2C_Pause 적용: 일시정지 상태와 PAUSED 문구 갱신
+	static void applyPause( const Protocol::S2C_Pause& pause );
+
+	// 경기 화면의 일시정지 문구: 재개 카운트다운(1 ~ 3)이면 숫자, 아니면 PAUSED (건 플레이어)
+	static void updatePauseLabel( std::uint8_t countdown );
+
 	static HWND hWnd_;
 	static HDC hDC_;
 	static POINT rsl_;
@@ -50,6 +59,8 @@ private:
 	static HBITMAP memBmp_;
 
 	static std::uint8_t sentKeys_;	// 마지막으로 보낸 C2S_Input::keys
+	static bool paused_;			// 서버가 알려 준 일시정지 상태
+	static std::uint8_t pausedBy_;	// 일시정지를 건 플레이어 (PAUSED 문구용)
 	static std::array<Protocol::S2C_CharacterSelected, Protocol::maxPlayers> characterSelections_;
 };
 

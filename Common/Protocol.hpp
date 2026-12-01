@@ -16,6 +16,7 @@ namespace Protocol {
 		// 클라 -> 서버
 		C2S_SelectCharacter = 1,
 		C2S_Input,
+		C2S_Pause,
 
 		// 서버 -> 클라
 		S2C_Login = 101,
@@ -29,6 +30,15 @@ namespace Protocol {
 		S2C_EnemyLeft,
 		S2C_Frame,
 		S2C_Collision,
+		S2C_Pause,			// 맨 뒤에 붙여 기존 번호 유지
+	};
+
+	// S2C_ChangeScene::scene (클라 SceneType과 순서 같음)
+	enum class Scene : std::uint8_t {
+		Title,
+		SelectCharacter,
+		InGame,
+		Result,
 	};
 
 	// 이름순 (ImageStorage의 map 순서와 같음)
@@ -96,6 +106,13 @@ namespace Protocol {
 		std::uint8_t keys;		// InputKey 비트
 	};
 
+	// 일시정지, 재개 요청 (경기 중에만 받음)
+	// 원하는 상태를 담아서 두 명이 동시에 눌러도 한 번만 바뀜
+	struct C2S_Pause {
+		PacketHeader header{ sizeof( C2S_Pause ), PacketType::C2S_Pause };
+		std::uint8_t paused;	// 1: 일시정지 요청, 0: 재개 요청
+	};
+
 	// ---------------- 서버 -> 클라 ----------------
 
 	// 접속한 플레이어 번호
@@ -104,9 +121,10 @@ namespace Protocol {
 		std::uint8_t playerNum;	// 1(왼쪽) 또는 2(오른쪽)
 	};
 
-	// 캐릭터 선택 화면으로 전환
+	// 서버가 정한 화면으로 전환
 	struct S2C_ChangeScene {
 		PacketHeader header{ sizeof( S2C_ChangeScene ), PacketType::S2C_ChangeScene };
+		Scene scene;
 	};
 
 	// 상대 캐릭터 선택 확인용
@@ -174,7 +192,7 @@ namespace Protocol {
 		std::uint16_t fps;		// 서버 초당 프레임 수
 		std::uint16_t remainTime;	// 경기 남은 시간 (초)
 		std::uint8_t finished;	// 1이면 경기 시간 종료
-		std::uint8_t countdown;	// 시작 대기 3, 2, 1 / 0이면 표시하지 않음
+		std::uint8_t countdown;	// 시작 대기, 일시정지 재개 대기 3, 2, 1 / 0이면 표시하지 않음
 	};
 
 	// 충돌이 시작될 때 한 번만 보냄 (닿아 있는 동안 매 틱 보내지 않음)
@@ -188,13 +206,21 @@ namespace Protocol {
 		float y;
 	};
 
+	// 일시정지 상태가 바뀌었을 때만 보냄
+	struct S2C_Pause {
+		PacketHeader header{ sizeof( S2C_Pause ), PacketType::S2C_Pause };
+		std::uint8_t paused;	// 1이면 일시정지
+		std::uint8_t playerNum;	// 요청한 플레이어
+	};
+
 #pragma pack( pop )
 
 	static_assert( sizeof( PacketHeader ) == 3 );
 	static_assert( sizeof( C2S_SelectCharacter ) == 5 );
 	static_assert( sizeof( C2S_Input ) == 4 );
+	static_assert( sizeof( C2S_Pause ) == 4 );
 	static_assert( sizeof( S2C_Login ) == 4 );
-	static_assert( sizeof( S2C_ChangeScene ) == 3 );
+	static_assert( sizeof( S2C_ChangeScene ) == 4 );
 	static_assert( sizeof( S2C_CharacterSelected ) == 6 );
 	static_assert( sizeof( S2C_GameStart ) == 6 );
 	static_assert( sizeof( PlayerState ) == 11 );
@@ -205,6 +231,7 @@ namespace Protocol {
 	static_assert( sizeof( S2C_EnemyLeft ) == 3 );
 	static_assert( sizeof( S2C_Frame ) == 17 );
 	static_assert( sizeof( S2C_Collision ) == 14 );
+	static_assert( sizeof( S2C_Pause ) == 5 );
 
 	// 가장 큰 패킷도 maxPacketSize 안에 들어가야 함
 	static_assert( sizeof( S2C_GameState ) <= maxPacketSize );
