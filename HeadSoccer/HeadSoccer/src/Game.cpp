@@ -210,6 +210,9 @@ void Game::handlePacket( const std::vector<char>& packet ) {
 			if ( change->scene > Protocol::Scene::Result ) {
 				break;
 			}
+			// 일시정지 중 상대가 나가고 새 상대가 들어오면 경기 화면에서 바로 이 패킷을 받음
+			// 서버는 이미 경기를 끝냈으므로 일시정지도 풀어야 새 화면이 갱신됨 (step에서 SceneHandler::update)
+			paused_ = false;
 			EventHandler::addEvent(
 				Event{
 					.type = EventType::ChangeScene,
