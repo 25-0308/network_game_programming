@@ -2,17 +2,17 @@
 
 Object::Object( )
 	: name_( ), pos_( ),
-	scale_( ), alive_{ true },
+	alive_{ true },
 	animator_{ nullptr } {}
 
-Object::Object( const std::string& name, const PointFloat& pos, const PointFloat& scale )
+Object::Object( const std::string& name, const PointFloat& pos )
 	: name_( name ), pos_( pos ),
-	scale_( scale ), alive_{ true },
+	alive_{ true },
 	animator_{ nullptr } {}
 
 Object::Object( const Object& other )
 	: name_( other.name_ ), pos_( other.pos_ ),
-	scale_( other.scale_ ),	alive_{ true },
+	alive_{ true },
 	animator_{ nullptr }
 {
 	if ( other.animator_ ) {
@@ -24,6 +24,5 @@ Object::Object( const Object& other )
 Object::Object( Object&& other ) noexcept
 	: name_( std::move( other.name_ ) ),
 	pos_( std::move( other.pos_ ) ),
-	scale_( std::move( other.scale_ ) ),
 	alive_{ std::exchange( other.alive_, false ) },
 	animator_{ std::exchange( other.animator_, nullptr ) } {}

@@ -4,12 +4,12 @@
 #include "../include/Camera.hpp"
 
 Stopwatch::Stopwatch( PointFloat pos )
-	: Object( "Stopwatch", pos, PointFloat( ) ),
+	: Object( "Stopwatch", pos ),
 	digits( ) {
 	digits.reserve( 10 );
 	for ( auto i = 0; i < 10; ++i ) {
 		auto fileName = std::to_string( i ) + ".png";
-		auto digitImage = ResourceHandler::loadImage( fileName, "assets/" + fileName, true );
+		auto digitImage = ResourceHandler::loadAsset( fileName, fileName, true );
 
 		assert( digitImage != nullptr && "Failed to load digit image" );
 

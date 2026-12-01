@@ -12,7 +12,8 @@ public:
 	static void release( );
 	static void sendSelection( bool confirmed );
 	static void toggleReady( );
-	static void rematch( );
+	// 결과 화면 RETRY: 접속을 유지한 채 타이틀로
+	static void returnToTitle( );
 	static void restoreSelection( );
 	static bool canBack( );
 

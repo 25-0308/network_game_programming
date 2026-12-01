@@ -37,28 +37,12 @@ void ResultScene::entry( ) {
 	p2Shadow->setPos( PointFloat( 980.f, 450.f ) );
 	addObject( ObjectType::Background, p2Shadow );
 
-	auto p1ImageName = player1.getImage( );
-	auto temp = std::string( );
-	for ( auto c : p1ImageName ) {
-		if ( c == '_' ) {
-			break;
-		}
-		temp.push_back( c );
-	}
-	auto p1 = new Player( temp, "left", 1 );
+	auto p1 = new Player( player1.name( ), "left", 1 );
 	p1->setName( "player1" );
 	p1->setPos( PointFloat( 300.f, 350.f ) );
 	addObject( ObjectType::Player, p1 );
 
-	auto p1ImageName2 = player2.getImage( );
-	auto temp2 = std::string( );
-	for ( auto c : p1ImageName2 ) {
-		if ( c == '_' ) {
-			break;
-		}
-		temp2.push_back( c );
-	}
-	auto p2 = new Player( temp2, "right", 2 );
+	auto p2 = new Player( player2.name( ), "right", 2 );
 	p2->setName( "player2" );
 	p2->setPos( PointFloat( 980.f, 350.f ) );
 	addObject( ObjectType::Player, p2 );
@@ -92,15 +76,15 @@ void ResultScene::entry( ) {
 		addObject( ObjectType::Background, lose );
 	}
 
-	auto exitBtn = new Button( "result_exit_button", "back_button", true );
+	auto exitBtn = new Button( "result_exit_button", "exit_button", true );
 	exitBtn->setName( "result_exit_button" );
 	exitBtn->setPos( PointFloat( 150.f, 665.f ) );
 	addObject( ObjectType::Button, exitBtn );
 
-	auto rematchBtn = new Button( "result_restart_button", "next_button", true );
-	rematchBtn->setName( "result_restart_button" );
-	rematchBtn->setPos( PointFloat( 1130.f, 665.f ) );
-	addObject( ObjectType::Button, rematchBtn );
+	auto retryBtn = new Button( "result_retry_button", "retry_button", true );
+	retryBtn->setName( "result_retry_button" );
+	retryBtn->setPos( PointFloat( 1130.f, 665.f ) );
+	addObject( ObjectType::Button, retryBtn );
 
 	Camera::setPos( { 0.f, 0.f } );
 }

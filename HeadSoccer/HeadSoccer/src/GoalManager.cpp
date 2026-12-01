@@ -14,12 +14,12 @@ extern int p1GoalScore;
 extern int p2GoalScore;
 
 GoalManager::GoalManager( )
-	: Object( "goal_manager", PointFloat( ), PointFloat( ) ),
+	: Object( "goal_manager", PointFloat( ) ),
 	digits_( ), lastScorer_{ 0 }, celebrateT_{ 0.f }, celebrating_{ false } {
 	digits_.reserve( 10 );
 	for ( auto i = 0; i < 10; ++i ) {
 		auto fileName = "goal_score_" + std::to_string( i ) + ".png";
-		auto digitImage = ResourceHandler::loadImage( fileName, "assets/" + fileName, true );
+		auto digitImage = ResourceHandler::loadAsset( fileName, fileName, true );
 
 		assert( digitImage != nullptr && "Failed to load goal score image" );
 

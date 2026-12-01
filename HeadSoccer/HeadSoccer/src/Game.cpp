@@ -102,9 +102,14 @@ void Game::release( ) {
 void Game::step( ) {
 	InputHandler::update( );
 
-	if ( SceneHandler::getCurrSceneType( ) == SceneType::InGame
-		&& InputHandler::getKeyState( Key::Esc ) == KeyState::Tap ) {
-		requestPause( );
+	if ( InputHandler::getKeyState( Key::Esc ) == KeyState::Tap ) {
+		// 경기 중에는 일시정지, 결과 화면에서는 RETRY 버튼과 같음
+		if ( SceneHandler::getCurrSceneType( ) == SceneType::InGame ) {
+			requestPause( );
+		}
+		else if ( SceneHandler::getCurrSceneType( ) == SceneType::Result ) {
+			returnToTitle( );
+		}
 	}
 	sendInput( );
 
@@ -178,25 +183,17 @@ void Game::sendSelection( bool confirmed ) {
 	}
 }
 
-void Game::rematch( ) {
-	auto num = ClientNetwork::getPlayerNum( );
-	if ( num < 1 || num > Protocol::maxPlayers
-		|| SceneHandler::getCurrSceneType( ) != SceneType::Result ) {
+void Game::returnToTitle( ) {
+	if ( SceneHandler::getCurrSceneType( ) != SceneType::Result ) {
 		return;
 	}
 
-	auto select = Protocol::C2S_SelectCharacter{ };
-	select.character = characterSelections_[ num - 1 ].character;
-	select.confirmed = 0;
-	if ( !ClientNetwork::sendPacket( &select, sizeof( select ) ) ) {
-		std::printf( "재시작 요청 전송 실패\n" );
-		return;
-	}
-
+	// 접속은 유지, 서버는 경기 종료 때 이미 선택 단계로 돌아가 준비를 풀었으므로 보낼 패킷 없음
+	// 타이틀에서 ARCADE를 누르면 캐릭터 선택으로 다시 들어감
 	EventHandler::addEvent(
 		Event{
 			.type = EventType::ChangeScene,
-			.wParam = static_cast<DWORD_PTR>( SceneType::SelectCharacter )
+			.wParam = static_cast<DWORD_PTR>( SceneType::Title )
 		}
 	);
 }
@@ -267,6 +264,9 @@ void Game::handlePacket( const std::vector<char>& packet ) {
 	}
 	case Protocol::PacketType::S2C_EnemyLeft: {
 		if ( packet.size( ) == sizeof( Protocol::S2C_EnemyLeft ) ) {
+			// 일시정지 중에 상대가 나가도 서버는 경기를 끝냈으므로 일시정지를 풂
+			// (풀지 않으면 step에서 SceneHandler::update를 건너뛰어 타이틀 화면이 멈춤)
+			paused_ = false;
 			EventHandler::addEvent(
 				Event{
 					.type = EventType::ChangeScene,
@@ -339,13 +339,8 @@ void Game::startMatch( const Protocol::S2C_GameStart& start ) {
 		return;
 	}
 
-	auto setCharacter = [&]( CharacterInfo& info, Protocol::Character character, const char* side ) {
-		auto index = static_cast<std::size_t>( character );
-		info.setImage( std::string( characterNames[ index ] ) + "_" + side + ".png" );
-		info.setFlag( characterFlags[ index ] );
-	};
-	setCharacter( player1, start.p1Character, "left" );
-	setCharacter( player2, start.p2Character, "right" );
+	player1.set( start.p1Character );
+	player2.set( start.p2Character );
 	stageNum = static_cast<StageNumber>( start.stage );
 
 	// 서버는 경기 시작 때 키 상태를 0으로 비우고, 경기 전에 보낸 C2S_Input은 버림

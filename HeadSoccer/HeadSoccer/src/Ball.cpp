@@ -6,7 +6,7 @@
 #include <cmath>
 
 Ball::Ball(std::string name)
-    : image{ ResourceHandler::loadImage(name, "assets/ball.png", true) } {}
+    : image{ ResourceHandler::loadAsset(name, "ball.png", true) } {}
 
 void Ball::render(HDC hdc) {
     auto relativePos = pos_ - Camera::getPos();

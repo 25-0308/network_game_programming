@@ -1,4 +1,4 @@
-#ifndef __resource_handler_hpp
+﻿#ifndef __resource_handler_hpp
 #define __resource_handler_hpp
 
 #include "common.hpp"
@@ -11,6 +11,8 @@ ResourceHandler is responsible for managing game resources such as images and so
 class ResourceHandler {
 public:
 	static Image* loadImage( const std::string& key, const std::string& filePath, bool premultipliedAlpha );
+	// assets 폴더의 파일 이름으로 불러옴 (key는 캐시 키)
+	static Image* loadAsset( const std::string& key, const std::string& fileName, bool premultipliedAlpha );
 	static Image* findImage( const std::string& key );
 
 	static void release( ) {

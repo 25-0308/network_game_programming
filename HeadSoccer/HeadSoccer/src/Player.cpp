@@ -12,27 +12,43 @@ bool Player::isRemote( ) const {
     return pnum_ != ClientNetwork::getPlayerNum( );
 }
 
+void Player::createAnimations( const std::string& lr ) {
+    auto animator = getAnimator( );
+
+    auto idle = ResourceHandler::loadAsset( "player_idle_" + lr, "player_idle_" + lr + ".png", true );
+    animator->createAnimation( "player_idle_" + lr, idle, PointFloat( 0.f, 0.f ),
+        PointFloat( 93.f, 33.f ), PointFloat( 93.f, 0.f ), 6, 0.07f, PointFloat( 0.f, 53.f ) );
+
+    // 달리기 시트를 왼쪽부터(forward) 또는 오른쪽 끝부터(backward) 재생
+    // 왼쪽 플레이어는 앞으로 달릴 때 backward, 오른쪽 플레이어는 forward
+    auto run = ResourceHandler::loadAsset( "player_run_" + lr, "player_run_" + lr + ".png", true );
+    const auto forwardStart = PointFloat( 0.f, 0.f );
+    const auto forwardStep = PointFloat( 104.5f, 0.f );
+    const auto backwardStart = PointFloat( 522.5f, 0.f );
+    const auto backwardStep = PointFloat( -104.5f, 0.f );
+    const bool left = lr == "left";
+    animator->createAnimation( "player_run_front_" + lr, run, left ? backwardStart : forwardStart,
+        PointFloat( 104.5f, 30.f ), left ? backwardStep : forwardStep, 6, 0.07f, PointFloat( 0.f, 53.f ) );
+    animator->createAnimation( "player_run_back_" + lr, run, left ? forwardStart : backwardStart,
+        PointFloat( 104.5f, 30.f ), left ? forwardStep : backwardStep, 6, 0.07f, PointFloat( 0.f, 53.f ) );
+
+    auto kick = ResourceHandler::loadAsset( "player_kick_" + lr, "player_kick_" + lr + ".png", true );
+    animator->createAnimation( "player_kick_" + lr, kick, PointFloat( 0.f, 0.f ),
+        PointFloat( 123.f, 61.f ), PointFloat( 123.f, 0.f ), GameConst::kickFrameCnt, GameConst::kickFrameTime, PointFloat( 0.f, 45.f ) );
+
+    animator->play( "player_idle_" + lr );
+}
+
 void Player::update() {
     // 이 클라이언트가 조작하는 Player만 키를 읽음 (상대 Player는 키에 반응하지 않음)
     const bool mine = !isRemote( );
 
-    // Esc 씬 전환은 내 Player 하나만 처리해서 이벤트가 두 번 쌓이지 않게 함
-    if ( mine && InputHandler::getKeyState( Key::Esc ) == KeyState::Tap
-        && SceneHandler::getCurrSceneType( ) == SceneType::Result ) {
-        EventHandler::addEvent(
-            Event{
-                .type = EventType::ChangeScene,
-                .wParam = static_cast<DWORD_PTR>( SceneType::SelectCharacter ),
-            }
-         );
-        return;
-    }
     if ( SceneHandler::getCurrSceneType( ) == SceneType::Result ) {
         componentUpdate( );
 		return;
     }
 
-	// 경기 중 Esc는 Game::step에서 일시정지 요청으로 처리 (결과 화면 전환은 서버 S2C_GameEnd)
+	// Esc는 Game::step에서 처리 (경기 중 일시정지, 결과 화면 다시하기)
 
     // 원격 Player 모드: 키 입력, 중력, 대시, 타이머를 계산하지 않음
     // 위치, HP, 기절, 애니메이션은 S2C_GameState를 받을 때 update( state )에서 적용

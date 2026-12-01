@@ -7,7 +7,7 @@
 class Object {
 public:
 	Object( );
-	Object( const std::string& name, const PointFloat& pos, const PointFloat& scale );
+	Object( const std::string& name, const PointFloat& pos );
 
 	Object( const Object& other );
 	Object& operator=( const Object& other ) = delete;
@@ -44,18 +44,12 @@ public:
 	void setPos( const PointFloat& pos ) {
 		pos_ = pos;
 	}
-	void setScale( const PointFloat& scale ) {
-		scale_ = scale;
-	}
 
 	const std::string& getName( ) const {
 		return name_;
 	}
 	const PointFloat& getPos( ) const {
 		return pos_;
-	}
-	const PointFloat& getScale( ) const {
-		return scale_;
 	}
 	bool isAlive( ) const {
 		return alive_;
@@ -70,7 +64,6 @@ private:
 
 protected:
 	PointFloat pos_;
-	PointFloat scale_;
 
 private:
 	bool alive_;

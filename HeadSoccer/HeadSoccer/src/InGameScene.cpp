@@ -20,21 +20,10 @@ int p1GoalScore = 0;
 int p2GoalScore = 0;
 
 void InGameScene::entry( ) {
-	Background* stageBg = nullptr;
-	if ( stageNum == StageNumber::Stage1 ) {
-		stageBg = new Background( "stage1_bg", "stage1.png", true );
-	}
-	else if ( stageNum == StageNumber::Stage2 ) {
-		stageBg = new Background( "stage2_bg", "stage2.png", true );
-	}
-	else if ( stageNum == StageNumber::Stage3 ) {
-		stageBg = new Background( "stage3_bg", "stage3.png", true );
-	}
-	else if ( stageNum == StageNumber::Stage4 ) {
-		stageBg = new Background( "stage4_bg", "stage4.png", true );
-	}
-
-	assert( stageBg != nullptr );
+	// 경기장 배경은 stage1.png ~ stage4.png
+	assert( stageNum >= StageNumber::Stage1 && stageNum <= StageNumber::Stage4 );
+	auto stageFile = "stage" + std::to_string( etoi( stageNum ) ) + ".png";
+	auto stageBg = new Background( stageFile, stageFile, true );
 	stageBg->setName( "stage_bg" );
 	stageBg->setPos( PointFloat( 640.f, 360.f ) );
 	addObject( ObjectType::Background, stageBg );
@@ -48,28 +37,12 @@ void InGameScene::entry( ) {
 	stopwatch->setName( "stopwatch" );
 	addObject( ObjectType::TimeUI, stopwatch );
 
-	auto p1ImageName = player1.getImage( );
-	auto temp = std::string( );
-	for ( auto c : p1ImageName ) {
-		if ( c == '_' ) {
-			break;
-		}
-		temp.push_back( c );
-	}
-	auto p1 = new Player( temp, "left", 1 );
+	auto p1 = new Player( player1.name( ), "left", 1 );
 	p1->setName("player1");
 	p1->setPos( PointFloat( GameConst::p1StartX, GameConst::p1StartY ) );
 	addObject(ObjectType::Player, p1);
 
-	auto p1ImageName2 = player2.getImage();
-	auto temp2 = std::string();
-	for (auto c : p1ImageName2) {
-		if (c == '_') {
-			break;
-		}
-		temp2.push_back(c);
-	}
-	auto p2 = new Player( temp2, "right", 2 );
+	auto p2 = new Player( player2.name( ), "right", 2 );
 	p2->setName("player2");
 	p2->setPos( PointFloat( GameConst::p2StartX, GameConst::p2StartY ) );
 	addObject(ObjectType::Player, p2);
@@ -87,33 +60,13 @@ void InGameScene::entry( ) {
 	ball->setPos( PointFloat( GameConst::ballStartX, GameConst::ballStartY ) );
 	addObject(ObjectType::Ball, ball);
 
-	auto p1Flag = player1.getFlag( );
-	auto flagTemp = std::string( );
-	for ( auto c : p1Flag ) {
-		if ( c == '.' ) {
-			break;
-		}
-		flagTemp.push_back( c );
-	}
-	flagTemp += "_large.png";
-
 	// 이미지는 키로 캐시되므로 파일 이름을 키로 사용 (고정 키면 첫 경기 국기가 남음)
-	auto player1Flag = new Background( flagTemp, flagTemp, true );
+	auto player1Flag = new Background( player1.largeFlag( ), player1.largeFlag( ), true );
 	player1Flag->setName( "player1_flag" );
 	player1Flag->setPos( PointFloat( 460.f, 60.f ) );
 	addObject( ObjectType::InGameUI, player1Flag );
 
-	auto p2Flag = player2.getFlag( );
-	auto flagTemp2 = std::string( );
-	for ( auto c : p2Flag ) {
-		if ( c == '.' ) {
-			break;
-		}
-		flagTemp2.push_back( c );
-	}
-	flagTemp2 += "_large.png";
-
-	auto player2Flag = new Background( flagTemp2, flagTemp2, true );
+	auto player2Flag = new Background( player2.largeFlag( ), player2.largeFlag( ), true );
 	player2Flag->setName( "player2_flag" );
 	player2Flag->setPos( PointFloat( 820.f, 60.f ) );
 	addObject( ObjectType::InGameUI, player2Flag );

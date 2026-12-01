@@ -3,29 +3,28 @@
 
 #include "../../../Common/Protocol.hpp"
 #include "../../../Common/GameConstants.hpp"
-#include "../../../Common/PointFloat.hpp"
+#include "AABB.hpp"
 
 namespace ServerGame {
 
     class Ball {
     public:
-        Ball(float x = GameConst::ballStartX, float y = GameConst::ballStartY, float radius = GameConst::ballRadius);
+        Ball();
 
         void update(float dt);
         void kickleft();
         void kickright();
-        void reset(PointFloat pos);
-        // 상대 충돌 영역의 중심과 전체 크기를 전달한다. 닿지 않았으면 아무것도 바꾸지 않는다.
-        void onCollision(PointFloat finalPos, PointFloat scale, float minPushSpeed);
+        // 시작 위치, 시작 속도로 되돌림 (경기 시작, 킥오프)
+        void reset();
+        // 상자(플레이어 몸, 크로스바)에 닿았으면 밀어내고 튕긴다. 닿지 않았으면 아무것도 바꾸지 않는다.
+        void onCollision(const AABB& box, float minPushSpeed);
 
         Protocol::S2C_Ball getState() const;
 
     private:
-        PointFloat pos_;
-        PointFloat scale_;
-        PointFloat velo_;
-
-        void bounceOffBox(PointFloat finalPos, PointFloat scale, float minPushSpeed);
+        Vec2 pos_;
+        float radius_;
+        Vec2 velo_;
     };
 
 }

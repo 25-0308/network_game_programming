@@ -72,9 +72,6 @@
     <ClInclude Include="include\Image.hpp">
       <Filter>include</Filter>
     </ClInclude>
-    <ClInclude Include="include\Res.hpp">
-      <Filter>include</Filter>
-    </ClInclude>
     <ClInclude Include="include\ResourceHandler.hpp">
       <Filter>include</Filter>
     </ClInclude>
@@ -119,9 +116,6 @@
       <Filter>include</Filter>
     </ClInclude>
     <ClInclude Include="include\Ball.hpp">
-      <Filter>include</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\Common\PointFloat.hpp">
       <Filter>include</Filter>
     </ClInclude>
     <ClInclude Include="include\Stopwatch.hpp">

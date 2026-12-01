@@ -84,7 +84,6 @@
   <ItemGroup>
     <ClInclude Include="..\..\Common\GameConstants.hpp" />
     <ClInclude Include="..\..\Common\Protocol.hpp" />
-    <ClInclude Include="..\..\Common\PointFloat.hpp" />
     <ClInclude Include="include\AABB.hpp" />
     <ClInclude Include="include\common.hpp" />
     <ClInclude Include="include\Ball.hpp" />

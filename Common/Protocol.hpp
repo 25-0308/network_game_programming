@@ -29,8 +29,7 @@ namespace Protocol {
 		S2C_GameEnd,
 		S2C_EnemyLeft,
 		S2C_Frame,
-		S2C_Collision,
-		S2C_Pause,			// 맨 뒤에 붙여 기존 번호 유지
+		S2C_Pause,
 	};
 
 	// S2C_ChangeScene::scene (클라 SceneType과 순서 같음)
@@ -67,21 +66,6 @@ namespace Protocol {
 		RunFront,
 		RunBack,
 		Kick,
-	};
-
-	// S2C_Collision::type
-	enum class CollisionType : std::uint8_t {
-		PlayerPlayer,
-		BallPlayer,
-		PlayerGoalPost,
-		BallGoalPost,
-	};
-
-	// S2C_Collision::goalPost
-	enum class GoalPost : std::uint8_t {
-		None,
-		Left,
-		Right,
 	};
 
 #pragma pack( push, 1 )
@@ -191,19 +175,7 @@ namespace Protocol {
 		float dt;				// 이번 프레임 델타 타임 (초)
 		std::uint16_t fps;		// 서버 초당 프레임 수
 		std::uint16_t remainTime;	// 경기 남은 시간 (초)
-		std::uint8_t finished;	// 1이면 경기 시간 종료
 		std::uint8_t countdown;	// 시작 대기, 일시정지 재개 대기 3, 2, 1 / 0이면 표시하지 않음
-	};
-
-	// 충돌이 시작될 때 한 번만 보냄 (닿아 있는 동안 매 틱 보내지 않음)
-	// 충돌 후 위치와 속도는 같은 틱의 S2C_GameState, S2C_Ball로 받음
-	struct S2C_Collision {
-		PacketHeader header{ sizeof( S2C_Collision ), PacketType::S2C_Collision };
-		CollisionType type;
-		std::uint8_t playerNum;	// 부딪힌 플레이어 1, 2 (PlayerPlayer, BallGoalPost는 0)
-		GoalPost goalPost;		// 부딪힌 골대 (골대가 없는 충돌은 None)
-		float x;				// 충돌 지점 (이펙트, 사운드 위치용)
-		float y;
 	};
 
 	// 일시정지 상태가 바뀌었을 때만 보냄
@@ -229,8 +201,7 @@ namespace Protocol {
 	static_assert( sizeof( S2C_Goal ) == 5 );
 	static_assert( sizeof( S2C_GameEnd ) == 5 );
 	static_assert( sizeof( S2C_EnemyLeft ) == 3 );
-	static_assert( sizeof( S2C_Frame ) == 17 );
-	static_assert( sizeof( S2C_Collision ) == 14 );
+	static_assert( sizeof( S2C_Frame ) == 16 );
 	static_assert( sizeof( S2C_Pause ) == 5 );
 
 	// 가장 큰 패킷도 maxPacketSize 안에 들어가야 함

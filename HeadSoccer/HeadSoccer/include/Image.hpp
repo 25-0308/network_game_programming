@@ -2,15 +2,13 @@
 #define __image_hpp
 
 #include "common.hpp"
-#include "Res.hpp"
 
 #include <atlimage.h>
 
-class Image : public Resource {
+class Image {
 public:
-	Image( ) : Resource( ), image_( ) {}
-	Image( std::string_view key, const std::string& filePath, bool premultipliedAlpha )
-		: Resource( key ), image_( ) {
+	Image( const std::string& filePath, bool premultipliedAlpha )
+		: image_( ) {
 		auto path = fs::path( filePath ).wstring( );	// ANSI(CP949) -> UTF-16, non-ASCII path safe
 		image_.Load( path.c_str( ) );
 

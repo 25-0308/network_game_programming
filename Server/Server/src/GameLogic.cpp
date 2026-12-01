@@ -101,9 +101,7 @@ void GameLogic::onPlayerJoin( std::uint8_t playerNum ) {
 	std::cout << "2명 접속 완료, 캐릭터 선택\n";
 
 	sendScene( Protocol::Scene::SelectCharacter );
-	for ( std::uint8_t num = 1; num <= Protocol::maxPlayers; ++num ) {
-		sendSelection( num );
-	}
+	sendSelections( );
 }
 
 void GameLogic::onPlayerLeave( std::uint8_t playerNum ) {
@@ -136,11 +134,7 @@ void GameLogic::dropPlayer( std::uint8_t playerNum ) {
 	// 남은 플레이어에게 알림 (준비도 풀림)
 	auto enemyLeft = Protocol::S2C_EnemyLeft{ };
 	SessionManager::broadcast( &enemyLeft, sizeof( enemyLeft ) );
-	for ( std::uint8_t num = 1; num <= Protocol::maxPlayers; ++num ) {
-		if ( joined_[ num - 1 ] ) {
-			sendSelection( num );
-		}
-	}
+	sendSelections( );
 }
 
 int GameLogic::joinedCount( ) {
@@ -238,6 +232,14 @@ void GameLogic::sendSelection( std::uint8_t playerNum ) {
 	selected.character = characters_[ playerNum - 1 ];
 	selected.confirmed = ready_[ playerNum - 1 ] ? 1 : 0;
 	SessionManager::broadcast( &selected, sizeof( selected ) );
+}
+
+void GameLogic::sendSelections( ) {
+	for ( std::uint8_t num = 1; num <= Protocol::maxPlayers; ++num ) {
+		if ( joined_[ num - 1 ] ) {
+			sendSelection( num );
+		}
+	}
 }
 
 void GameLogic::onPause( std::uint8_t playerNum, const Protocol::C2S_Pause& pause ) {
@@ -339,7 +341,6 @@ void GameLogic::render( ) {
 	frame.dt = Timer::fdt( );
 	frame.fps = Timer::fps( );
 	frame.remainTime = Timer::remainTime( );
-	frame.finished = Timer::isFinished( ) ? 1 : 0;
 	// 경기 시작 대기와 재개 대기 모두 3, 2, 1로 보냄
 	if ( phase_ == Phase::Countdown ) {
 		frame.countdown = static_cast<std::uint8_t>( std::ceil( countdownT_ ) );
@@ -405,9 +406,7 @@ void GameLogic::render( ) {
 			gameEnd.scores[ i ] = scores_[ i ];
 		}
 		SessionManager::broadcast( &gameEnd, sizeof( gameEnd ) );
-		for ( std::uint8_t num = 1; num <= Protocol::maxPlayers; ++num ) {
-			sendSelection( num );
-		}
+		sendSelections( );
 	}
 }
 

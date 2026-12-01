@@ -153,7 +153,6 @@
   <ItemGroup>
     <ClInclude Include="..\..\Common\Protocol.hpp" />
     <ClInclude Include="include\Ball.hpp" />
-    <ClInclude Include="..\..\Common\PointFloat.hpp" />
     <ClInclude Include="include\CharacterInfo.hpp" />
     <ClInclude Include="framework.h" />
     <ClInclude Include="HeadSoccer.h" />
@@ -176,7 +175,6 @@
     <ClInclude Include="include\Object.hpp" />
     <ClInclude Include="include\Player.hpp" />
     <ClInclude Include="include\PointFloat.hpp" />
-    <ClInclude Include="include\Res.hpp" />
     <ClInclude Include="include\ResourceHandler.hpp" />
     <ClInclude Include="include\ResultScene.hpp" />
     <ClInclude Include="include\Scene.hpp" />

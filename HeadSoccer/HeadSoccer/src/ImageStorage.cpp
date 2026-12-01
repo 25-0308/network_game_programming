@@ -1,6 +1,5 @@
 #include "../include/imageStorage.hpp"
 #include "../include/ResourceHandler.hpp"
-#include <filesystem>
 #include "../include/Camera.hpp"
 #include "../include/CharacterInfo.hpp"
 #include "GameConstants.hpp"
@@ -11,14 +10,14 @@ void ImageStorage::initializeImages( const std::string& leftOrRight ) {
     // 맵은 파일 이름순이라 index_가 Protocol::Character 순서와 같음
     for ( std::size_t i = 0; i < characterNames.size( ); ++i ) {
         auto file = std::string( characterNames[ i ] ) + "_" + leftOrRight + ".png";
-        addImage( file, ResourceHandler::loadImage( file, std::filesystem::canonical( "assets/" + file ).string( ), true ) );
+        addImage( file, ResourceHandler::loadAsset( file, file, true ) );
 
         auto flagFile = std::string( characterFlags[ i ] );
-        addFlagImage( flagFile, ResourceHandler::loadImage( flagFile, std::filesystem::canonical( "assets/" + flagFile ).string( ), false ) );
+        addFlagImage( flagFile, ResourceHandler::loadAsset( flagFile, flagFile, false ) );
     }
 
     // 스탯 막대 (render에서 findImage로 꺼내 씀)
-    ResourceHandler::loadImage( "stat_color.png", std::filesystem::canonical( "assets/stat_color.png" ).string( ), true );
+    ResourceHandler::loadAsset( "stat_color.png", "stat_color.png", true );
 }
 
 void ImageStorage::update() {

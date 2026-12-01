@@ -11,16 +11,8 @@
 Button::Button( const std::string& key, const std::string& fileName, bool premultipliedAlpha )
 	: bMouseOn_{ false }, bLbtnDown_{ false }
 {
-	auto offBtnFilePath = fs::path( "assets/" + fileName + "_off.png" );
-	auto onBtnFilePath = fs::path( "assets/" + fileName + "_on.png" );
-
-	imageOff_ = ResourceHandler::loadImage( 
-		key + "_off", fs::canonical( offBtnFilePath ).string( ), premultipliedAlpha
-	);
-
-	imageOn_ = ResourceHandler::loadImage(
-		key + "_on", fs::canonical( onBtnFilePath ).string( ), premultipliedAlpha
-	);
+	imageOff_ = ResourceHandler::loadAsset( key + "_off", fileName + "_off.png", premultipliedAlpha );
+	imageOn_ = ResourceHandler::loadAsset( key + "_on", fileName + "_on.png", premultipliedAlpha );
 }
 
 void Button::update( ) {
@@ -101,39 +93,16 @@ void Button::mouseLbtnClicked( ) {
 			}
 		);
 	}
-	else if ( name == "left_up_button" ) {
+	else if ( name == "left_up_button" || name == "right_up_button"
+		|| name == "left_down_button" || name == "right_down_button" ) {
+		// 이름에서 어느 쪽(left, right) 목록을 몇 칸(up +1, down -1) 넘길지 읽음
+		auto side = name.substr( 0, name.find( '_' ) );
+		auto delta = name.find( "_up_" ) != std::string::npos ? 1 : -1;
 		EventHandler::addEvent(
 			Event{
 				.type = EventType::UpdateIndex,
-				.wParam = static_cast<DWORD_PTR> ( 1 ),
-				.lParam = reinterpret_cast<DWORD_PTR>( SceneHandler::getCurrScene( )->getObjectByName( "image_storage_left" ) )
-			}
-		);
-	}
-	else if ( name == "right_up_button" ) {
-		EventHandler::addEvent(
-			Event{
-				.type = EventType::UpdateIndex,
-				.wParam = static_cast<DWORD_PTR> ( 1 ),
-				.lParam = reinterpret_cast<DWORD_PTR>( SceneHandler::getCurrScene( )->getObjectByName( "image_storage_right" ) )
-			}
-		);
-	}
-	else if ( name == "left_down_button" ) {
-		EventHandler::addEvent(
-			Event{
-				.type = EventType::UpdateIndex,
-				.wParam = static_cast<DWORD_PTR> ( -1 ),
-				.lParam = reinterpret_cast<DWORD_PTR>( SceneHandler::getCurrScene( )->getObjectByName( "image_storage_left" ) )
-			}
-		);
-	}
-	else if ( name == "right_down_button" ) {
-		EventHandler::addEvent(
-			Event{
-				.type = EventType::UpdateIndex,
-				.wParam = static_cast<DWORD_PTR> ( -1 ),
-				.lParam = reinterpret_cast<DWORD_PTR>( SceneHandler::getCurrScene( )->getObjectByName( "image_storage_right" ) )
+				.wParam = static_cast<DWORD_PTR>( delta ),
+				.lParam = reinterpret_cast<DWORD_PTR>( SceneHandler::getCurrScene( )->getObjectByName( "image_storage_" + side ) )
 			}
 		);
 	}
@@ -152,8 +121,8 @@ void Button::mouseLbtnClicked( ) {
 	else if ( name == "result_exit_button" ) {
 		PostQuitMessage( 0 );
 	}
-	else if ( name == "result_restart_button" ) {
-		Game::rematch( );
+	else if ( name == "result_retry_button" ) {
+		Game::returnToTitle( );
 	}
 	else if ( name == "character_next_button" ) {
 		Game::toggleReady( );

@@ -21,7 +21,6 @@ namespace {
 		case PacketType::S2C_GameEnd:			return sizeof( Protocol::S2C_GameEnd );
 		case PacketType::S2C_EnemyLeft:			return sizeof( Protocol::S2C_EnemyLeft );
 		case PacketType::S2C_Frame:				return sizeof( Protocol::S2C_Frame );
-		case PacketType::S2C_Collision:			return sizeof( Protocol::S2C_Collision );
 		case PacketType::S2C_Pause:				return sizeof( Protocol::S2C_Pause );
 		default:								return 0;
 		}

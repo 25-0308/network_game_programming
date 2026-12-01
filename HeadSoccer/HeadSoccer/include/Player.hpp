@@ -14,9 +14,7 @@ public:
 	// 스탯, 위치, HP는 서버 Player가 계산하고 S2C_GameState로 받음
 	Player( const std::string& name, const std::string& lr, int num )
 		: characterName_{ name } {
-		auto filePath = fs::path( "assets/" + name + "_player_" + lr + ".png" );
-		auto keyVal = name + "_player_" + lr;
-		image_ = ResourceHandler::loadImage( keyVal, fs::canonical( filePath ).string( ), true );
+		image_ = ResourceHandler::loadAsset( name + "_player_" + lr, name + "_player_" + lr + ".png", true );
 
 		// 첫 S2C_GameState를 받기 전까지 보여 줄 값 (HP, 기절은 서버 값으로 덮음)
 		hp_ = GameConst::playerMaxHp;
@@ -25,52 +23,7 @@ public:
 		kickAnimT_ = 0.0f;
 
 		createAnimator( );
-		if ( lr == "left" ) {
-			auto idleAnimFilePath = fs::path( "assets/player_idle_left.png" );
-			auto idleAnimImage = ResourceHandler::loadImage( "player_idle_left", fs::canonical( idleAnimFilePath ).string( ), true );
-
-			getAnimator( )->createAnimation( "player_idle_left", idleAnimImage, PointFloat( 0.f, 0.f ),
-				PointFloat( 93.f, 33.f ), PointFloat( 93.f, 0.f ), 6, 0.07f, PointFloat( 0.f, 53.f ) );
-
-			auto runAnimFilePath = fs::path( "assets/player_run_left.png" );
-			auto runAnimImage = ResourceHandler::loadImage( "player_run_left", fs::canonical( runAnimFilePath ).string( ), true );
-
-			getAnimator( )->createAnimation( "player_run_front_left", runAnimImage, PointFloat( 522.5f, 0.f ),
-				PointFloat( 104.5f, 30.f ), PointFloat( -104.5f, 0.f ), 6, 0.07f, PointFloat( 0.f, 53.f ) );
-			getAnimator( )->createAnimation( "player_run_back_left", runAnimImage, PointFloat( 0.f, 0.f ),
-				PointFloat( 104.5f, 30.f ), PointFloat( 104.5f, 0.f ), 6, 0.07f, PointFloat( 0.f, 53.f ) );
-
-			auto kickAnimFilePath = fs::path( "assets/player_kick_left.png" );
-			auto kickAnimImage = ResourceHandler::loadImage( "player_kick_left", fs::canonical( kickAnimFilePath ).string( ), true );
-
-			getAnimator( )->createAnimation( "player_kick_left", kickAnimImage, PointFloat( 0.f, 0.f ),
-				PointFloat( 123.f, 61.f ), PointFloat( 123.f, 0.f ), GameConst::kickFrameCnt, GameConst::kickFrameTime, PointFloat( 0.f, 45.f ) );
-
-			getAnimator( )->play( "player_idle_left" );
-		}
-		else if ( lr == "right" ) {
-			auto idleAnimFilePath = fs::path( "assets/player_idle_right.png" );
-			auto idleAnimImage = ResourceHandler::loadImage( "player_idle_right", fs::canonical( idleAnimFilePath ).string( ), true );
-
-			getAnimator( )->createAnimation( "player_idle_right", idleAnimImage, PointFloat( 0.f, 0.f ),
-				PointFloat( 93.f, 33.f ), PointFloat( 93.f, 0.f ), 6, 0.07f, PointFloat( 0.f, 53.f ) );
-
-			auto runAnimFilePath = fs::path( "assets/player_run_right.png" );
-			auto runAnimImage = ResourceHandler::loadImage( "player_run_right", fs::canonical( runAnimFilePath ).string( ), true );
-			
-			getAnimator( )->createAnimation( "player_run_front_right", runAnimImage, PointFloat( 0.f, 0.f ),
-				PointFloat( 104.5f, 30.f ), PointFloat( 104.5f, 0.f ), 6, 0.07f, PointFloat( 0.f, 53.f ) );
-			getAnimator( )->createAnimation( "player_run_back_right", runAnimImage, PointFloat( 522.5f, 0.f ),
-				PointFloat( 104.5f, 30.f ), PointFloat( -104.5f, 0.f ), 6, 0.07f, PointFloat( 0.f, 53.f ) );
-
-			auto kickAnimFilePath = fs::path( "assets/player_kick_right.png" );
-			auto kickAnimImage = ResourceHandler::loadImage( "player_kick_right", fs::canonical( kickAnimFilePath ).string( ), true );
-
-			getAnimator( )->createAnimation( "player_kick_right", kickAnimImage, PointFloat( 0.f, 0.f ),
-				PointFloat( 123.f, 61.f ), PointFloat( 123.f, 0.f ), GameConst::kickFrameCnt, GameConst::kickFrameTime, PointFloat( 0.f, 45.f ) );
-
-			getAnimator( )->play( "player_idle_right" );
-		}
+		createAnimations( lr );
 
 		pnum_ = num;
 	}
@@ -117,6 +70,9 @@ public:
 
 private:
 	const std::string characterName_;
+
+	// 대기, 달리기(앞, 뒤), 발차기 애니메이션 (lr: left, right)
+	void createAnimations( const std::string& lr );
 	Image* image_;
 	int pnum_;
 	float hp_;

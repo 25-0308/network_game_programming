@@ -10,7 +10,7 @@
 class ImageStorage : public Object
 {
 public:
-    ImageStorage(const std::string& leftOrRight) : Object("", PointFloat( ), PointFloat( ) ), index_( 0 ) {
+    ImageStorage(const std::string& leftOrRight) : Object( "", PointFloat( ) ), index_( 0 ) {
         initializeImages( leftOrRight );
     }
     ImageStorage(const ImageStorage&) = delete;

@@ -61,6 +61,9 @@ private:
 	// 한 플레이어의 캐릭터와 준비 상태를 두 명 모두에게 알림
 	static void sendSelection( std::uint8_t playerNum );
 
+	// 접속한 플레이어 모두의 선택 상태를 알림
+	static void sendSelections( );
+
 	// 두 명 모두에게 화면 전환 (S2C_ChangeScene)
 	static void sendScene( Protocol::Scene scene );
 
