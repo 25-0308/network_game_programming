@@ -24,6 +24,7 @@ namespace GameConst {
 	constexpr float goalScreenTime = 3.f;		// 골 화면 후 킥오프까지
 	constexpr std::uint8_t stageCount = 4;		// 경기장 1 ~ 4
 	constexpr float startCountdown = 3.f;		// 둘 다 준비 후 경기 시작까지
+	constexpr float resumeCountdown = 3.f;		// 재개 요청 후 일시정지가 풀리기까지
 
 	// ---------------- 서버 틱 ----------------
 

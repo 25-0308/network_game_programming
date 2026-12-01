@@ -12,6 +12,7 @@
 #include "../include/Button.hpp"
 #include "../include/TextLabel.hpp"
 #include "../include/CharacterInfo.hpp"
+#include "../include/GoalManager.hpp"
 #include "GameConstants.hpp"
 
 #include <cstdio>
@@ -100,9 +101,17 @@ void Game::release( ) {
 
 void Game::step( ) {
 	InputHandler::update( );
+
+	if ( SceneHandler::getCurrSceneType( ) == SceneType::InGame
+		&& InputHandler::getKeyState( Key::Esc ) == KeyState::Tap ) {
+		requestPause( );
+	}
 	sendInput( );
 
-	SceneHandler::update( );
+	// 일시정지 중에는 애니메이션, 골 화면 시간도 멈춤 (서버도 Match::tick을 건너뜀)
+	if ( !paused_ ) {
+		SceneHandler::update( );
+	}
 
 	EventHandler::update( );
 }
@@ -110,6 +119,11 @@ void Game::step( ) {
 void Game::sendInput( ) {
 	// 자리를 배정받기 전에는 보낼 대상이 없음
 	if ( ClientNetwork::getPlayerNum( ) == 0 ) {
+		return;
+	}
+
+	// 일시정지 중 입력은 서버가 버리므로 보내지 않음 (재개 때 다시 보냄)
+	if ( paused_ ) {
 		return;
 	}
 
@@ -214,10 +228,18 @@ void Game::handlePacket( const std::vector<char>& packet ) {
 	}
 	case Protocol::PacketType::S2C_ChangeScene: {
 		if ( packet.size( ) == sizeof( Protocol::S2C_ChangeScene ) ) {
+			// 서버가 정한 화면으로 전환 (Protocol::Scene과 SceneType은 순서가 같음)
+			auto change = reinterpret_cast<const Protocol::S2C_ChangeScene*>( packet.data( ) );
+			if ( change->scene > Protocol::Scene::Result ) {
+				break;
+			}
+			// 일시정지 중 상대가 나가고 새 상대가 들어오면 경기 화면에서 바로 이 패킷을 받음
+			// 서버는 이미 경기를 끝냈으므로 일시정지도 풀어야 새 화면이 갱신됨 (step에서 SceneHandler::update)
+			paused_ = false;
 			EventHandler::addEvent(
 				Event{
 					.type = EventType::ChangeScene,
-					.wParam = static_cast<DWORD_PTR>( SceneType::SelectCharacter )
+					.wParam = static_cast<DWORD_PTR>( change->scene )
 				}
 			);
 			// 뒤따르는 선택 상태 패킷보다 먼저 화면 전환을 완료한다.
@@ -267,6 +289,10 @@ void Game::handlePacket( const std::vector<char>& packet ) {
 						? std::to_wstring( frame->countdown ) : L"" );
 				}
 			}
+			// 일시정지 중 재개 요청이 있으면 서버가 3, 2, 1을 보냄
+			else if ( paused_ && SceneHandler::getCurrSceneType( ) == SceneType::InGame ) {
+				updatePauseLabel( frame->countdown );
+			}
 			step( );
 		}
 		break;
@@ -284,6 +310,18 @@ void Game::handlePacket( const std::vector<char>& packet ) {
 	case Protocol::PacketType::S2C_GameState: {
 		if ( packet.size( ) == sizeof( Protocol::S2C_GameState ) ) {
 			applyPlayerStates( *reinterpret_cast<const Protocol::S2C_GameState*>( packet.data( ) ) );
+		}
+		break;
+	}
+	case Protocol::PacketType::S2C_Goal: {
+		if ( packet.size( ) == sizeof( Protocol::S2C_Goal ) ) {
+			applyGoal( *reinterpret_cast<const Protocol::S2C_Goal*>( packet.data( ) ) );
+		}
+		break;
+	}
+	case Protocol::PacketType::S2C_Pause: {
+		if ( packet.size( ) == sizeof( Protocol::S2C_Pause ) ) {
+			applyPause( *reinterpret_cast<const Protocol::S2C_Pause*>( packet.data( ) ) );
 		}
 		break;
 	}
@@ -313,6 +351,8 @@ void Game::startMatch( const Protocol::S2C_GameStart& start ) {
 	// 서버는 경기 시작 때 키 상태를 0으로 비우고, 경기 전에 보낸 C2S_Input은 버림
 	// 키를 누른 채 시작하면 바뀌지 않아서 다시 보내지 않으므로 서버와 같이 0으로 맞춰 다음 프레임에 다시 보냄
 	sentKeys_ = 0;
+	// 새 경기는 일시정지 없이 시작
+	paused_ = false;
 
 	EventHandler::addEvent(
 		Event{
@@ -418,6 +458,81 @@ void Game::applyPlayerStates( const Protocol::S2C_GameState& state ) {
 	}
 }
 
+void Game::applyGoal( const Protocol::S2C_Goal& goal ) {
+	// 경기 중이 아니면 GoalManager가 없음
+	if ( SceneHandler::getCurrSceneType( ) != SceneType::InGame ) {
+		return;
+	}
+
+	auto goalManager = static_cast<GoalManager*>( SceneHandler::getCurrScene( )->getObjectByName( "goal_manager" ) );
+	if ( goalManager == nullptr ) {
+		return;
+	}
+
+	// 서버는 골마다 득점자 점수만 1 올리므로 지금 점수보다 커진 쪽이 득점자
+	// 골 화면 문구(PLAYER 1, 2)와 골 효과음은 GoalManager::update가 처리
+	int scorer = 0;
+	if ( goal.scores[ 0 ] > p1GoalScore ) {
+		scorer = 1;
+	}
+	else if ( goal.scores[ 1 ] > p2GoalScore ) {
+		scorer = 2;
+	}
+	else {
+		return;	// 이미 반영한 점수
+	}
+
+	goalManager->update( goal.scores[ 0 ], goal.scores[ 1 ], scorer, true );
+}
+
+void Game::requestPause( ) {
+	auto pause = Protocol::C2S_Pause{ };
+	pause.paused = paused_ ? 0 : 1;
+	if ( !ClientNetwork::sendPacket( &pause, sizeof( pause ) ) ) {
+		// 끊긴 연결은 다음 poll에서 처리
+		std::printf( "C2S_Pause 전송 실패\n" );
+	}
+}
+
+void Game::applyPause( const Protocol::S2C_Pause& pause ) {
+	// 경기 중이 아니면 PAUSED 문구가 없음
+	if ( pause.paused > 1 || SceneHandler::getCurrSceneType( ) != SceneType::InGame ) {
+		return;
+	}
+	paused_ = pause.paused != 0;
+
+	// 일시정지는 건 플레이어를 기억해 두고 문구에 씀
+	// 재개 때의 playerNum은 재개를 요청한 플레이어이므로 덮어쓰지 않음
+	if ( paused_ ) {
+		pausedBy_ = pause.playerNum;
+	}
+	// 일시정지 중 보낸 키는 서버가 버렸으므로, 재개하면 지금 누른 키를 다음 프레임에 무조건 다시 보냄
+	// (보내지 않는 값 0xFF로 두어 keys == sentKeys_ 비교에 걸리지 않게 함)
+	else {
+		sentKeys_ = 0xFF;
+	}
+
+	updatePauseLabel( 0 );
+}
+
+void Game::updatePauseLabel( std::uint8_t countdown ) {
+	auto label = static_cast<TextLabel*>( SceneHandler::getCurrScene( )->getObjectByName( "pause_label" ) );
+	if ( label == nullptr ) {
+		return;
+	}
+
+	if ( !paused_ ) {
+		label->setText( L"" );
+	}
+	// 재개 카운트다운 중에는 남은 초를 표시
+	else if ( countdown >= 1 && countdown <= 3 ) {
+		label->setText( std::to_wstring( countdown ) );
+	}
+	else {
+		label->setText( pausedBy_ == 1 ? L"PAUSED (1P)" : L"PAUSED (2P)" );
+	}
+}
+
 HWND Game::hWnd_;
 HDC Game::hDC_;
 POINT Game::rsl_;
@@ -426,6 +541,8 @@ HDC Game::memDC_;
 HBITMAP Game::memBmp_;
 
 std::uint8_t Game::sentKeys_ = 0;
+bool Game::paused_ = false;
+std::uint8_t Game::pausedBy_ = 0;
 std::array<Protocol::S2C_CharacterSelected, Protocol::maxPlayers> Game::characterSelections_{
 	Protocol::S2C_CharacterSelected{ .playerNum = 1 },
 	Protocol::S2C_CharacterSelected{ .playerNum = 2 }

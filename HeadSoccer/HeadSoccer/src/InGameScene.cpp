@@ -8,6 +8,7 @@
 #include "../include/Ball.hpp"
 #include "../include/GoalManager.hpp"
 #include "../include/HealthBar.hpp"
+#include "../include/TextLabel.hpp"
 #include "GameConstants.hpp"
 
 // 경기장 번호 (S2C_GameStart로 서버가 정함)
@@ -123,6 +124,12 @@ void InGameScene::entry( ) {
 	// draws both scores and the goal screen, so it goes in the last group to render on top
 	auto goalManager = new GoalManager( );
 	addObject( ObjectType::Overlay, goalManager );
+
+	// 일시정지 문구, S2C_Pause를 받으면 Game::applyPause가 채움 (골 화면보다 위에 그림)
+	auto pauseLabel = new TextLabel( L"", 96, RGB( 255, 255, 255 ) );
+	pauseLabel->setName( "pause_label" );
+	pauseLabel->setPos( PointFloat( 640.f, 330.f ) );
+	addObject( ObjectType::Overlay, pauseLabel );
 
 	auto leftGoalPost = new Background( "goalpost_left", "goalpost_left.png", true );
 	leftGoalPost->setName( "goalpost_left" );

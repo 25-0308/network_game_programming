@@ -100,8 +100,7 @@ void GameLogic::onPlayerJoin( std::uint8_t playerNum ) {
 	phase_ = Phase::Select;
 	std::cout << "2명 접속 완료, 캐릭터 선택\n";
 
-	auto changeScene = Protocol::S2C_ChangeScene{ };
-	SessionManager::broadcast( &changeScene, sizeof( changeScene ) );
+	sendScene( Protocol::Scene::SelectCharacter );
 	for ( std::uint8_t num = 1; num <= Protocol::maxPlayers; ++num ) {
 		sendSelection( num );
 	}
@@ -125,12 +124,13 @@ void GameLogic::dropPlayer( std::uint8_t playerNum ) {
 	std::cout << "플레이어 " << static_cast<int>( playerNum ) << " 퇴장 ("
 		<< joinedCount( ) << "/" << Protocol::maxPlayers << ")\n";
 
-	// 혼자서는 이어갈 수 없으므로 경기, 카운트다운을 멈추고 대기로
-	if ( phase_ == Phase::Playing ) {
+	// 혼자서는 이어갈 수 없으므로 경기, 카운트다운을 멈추고 대기로 (일시정지 중이어도 같음)
+	if ( phase_ == Phase::Playing || phase_ == Phase::Paused ) {
 		Timer::stopMatch( );
 		std::cout << "경기 중단\n";
 	}
 	phase_ = Phase::Waiting;
+	resumeT_ = 0.f;	// 재개 카운트다운 중에 나갔어도 취소
 	ready_.fill( false );
 
 	// 남은 플레이어에게 알림 (준비도 풀림)
@@ -176,9 +176,18 @@ void GameLogic::onPacket( std::uint8_t playerNum, const char* data, int size ) {
 			break;
 		}
 		// 경기 중이 아니면 버림 (경기 시작 때 키 상태를 비우고 시작)
+		// 일시정지 중에도 버림, 클라가 재개 후 누르고 있는 키를 다시 보냄
 		if ( phase_ == Phase::Playing ) {
 			match_.applyInput( playerNum, input->keys );
 		}
+		return;
+	}
+	case Protocol::PacketType::C2S_Pause: {
+		auto pause = asPacket<Protocol::C2S_Pause>( data, size );
+		if ( pause == nullptr || pause->paused > 1 ) {
+			break;
+		}
+		onPause( playerNum, *pause );
 		return;
 	}
 	default:
@@ -190,8 +199,8 @@ void GameLogic::onPacket( std::uint8_t playerNum, const char* data, int size ) {
 }
 
 void GameLogic::onSelectCharacter( std::uint8_t playerNum, const Protocol::C2S_SelectCharacter& select ) {
-	// 경기 중에는 바꿀 수 없음
-	if ( phase_ == Phase::Playing ) {
+	// 경기 중에는 바꿀 수 없음 (일시정지 중 포함)
+	if ( phase_ == Phase::Playing || phase_ == Phase::Paused ) {
 		return;
 	}
 
@@ -231,6 +240,37 @@ void GameLogic::sendSelection( std::uint8_t playerNum ) {
 	SessionManager::broadcast( &selected, sizeof( selected ) );
 }
 
+void GameLogic::onPause( std::uint8_t playerNum, const Protocol::C2S_Pause& pause ) {
+	// 일시정지: 경기 중일 때만 바로 멈춤
+	if ( pause.paused != 0 && phase_ == Phase::Playing ) {
+		phase_ = Phase::Paused;
+		resumeT_ = 0.f;
+		Timer::stopMatch( );
+
+		pausedBy_ = playerNum;
+		pauseChanged_ = true;
+		std::cout << "플레이어 " << static_cast<int>( playerNum ) << " 일시정지\n";
+		return;
+	}
+
+	// 재개: 누구나 요청할 수 있지만 바로 풀지 않고 resumeCountdown초 뒤에 풂 (update에서 진행)
+	// 이미 카운트다운 중이면 다시 요청해도 처음부터 세지 않음
+	if ( pause.paused == 0 && phase_ == Phase::Paused && resumeT_ <= 0.f ) {
+		resumeT_ = GameConst::resumeCountdown;
+		pausedBy_ = playerNum;
+		std::cout << "플레이어 " << static_cast<int>( playerNum ) << " 재개 요청, "
+			<< GameConst::resumeCountdown << "초 뒤 재개\n";
+	}
+
+	// 그 외 (경기 중이 아님, 이미 일시정지, 이미 재개 카운트다운 중)는 무시
+}
+
+void GameLogic::sendScene( Protocol::Scene scene ) {
+	auto changeScene = Protocol::S2C_ChangeScene{ };
+	changeScene.scene = scene;
+	SessionManager::broadcast( &changeScene, sizeof( changeScene ) );
+}
+
 void GameLogic::startMatch( ) {
 	auto stageDist = std::uniform_int_distribution<int>( 1, GameConst::stageCount );
 	stage_ = static_cast<std::uint8_t>( stageDist( rng ) );
@@ -265,6 +305,27 @@ void GameLogic::update( ) {
 			break;
 		}
 		match_.tick( );
+
+		// 골 판정은 Match가 하고, 점수는 여기서 올림 (S2C_GameState, S2C_GameEnd도 이 점수를 씀)
+		if ( auto scorer = match_.takeScorer( ); scorer != 0 ) {
+			++scores_[ scorer - 1 ];
+			goalScored_ = true;
+		}
+		break;
+
+	// Match::tick을 건너뛰고 남은 시간도 멈춰 있으므로 종료, 골 판정, 골 화면 시간 모두 멈춤
+	// 재개 요청이 있으면 카운트다운만 진행하고, 끝나면 경기로 돌아감
+	case Phase::Paused:
+		if ( resumeT_ > 0.f ) {
+			resumeT_ -= Timer::fdt( );
+			if ( resumeT_ <= 0.f ) {
+				resumeT_ = 0.f;
+				phase_ = Phase::Playing;
+				Timer::resumeMatch( );
+				pauseChanged_ = true;
+				std::cout << "경기 재개\n";
+			}
+		}
 		break;
 
 	default:
@@ -279,8 +340,16 @@ void GameLogic::render( ) {
 	frame.fps = Timer::fps( );
 	frame.remainTime = Timer::remainTime( );
 	frame.finished = Timer::isFinished( ) ? 1 : 0;
-	frame.countdown = phase_ == Phase::Countdown
-		? static_cast<std::uint8_t>( std::ceil( countdownT_ ) ) : 0;
+	// 경기 시작 대기와 재개 대기 모두 3, 2, 1로 보냄
+	if ( phase_ == Phase::Countdown ) {
+		frame.countdown = static_cast<std::uint8_t>( std::ceil( countdownT_ ) );
+	}
+	else if ( phase_ == Phase::Paused && resumeT_ > 0.f ) {
+		frame.countdown = static_cast<std::uint8_t>( std::ceil( resumeT_ ) );
+	}
+	else {
+		frame.countdown = 0;
+	}
 	SessionManager::broadcast( &frame, sizeof( frame ) );
 
 	// 경기 시작은 첫 상태보다 먼저 보냄
@@ -294,7 +363,17 @@ void GameLogic::render( ) {
 		SessionManager::broadcast( &gameStart, sizeof( gameStart ) );
 	}
 
-	if ( phase_ == Phase::Playing ) {
+	if ( pauseChanged_ ) {
+		pauseChanged_ = false;
+
+		auto pause = Protocol::S2C_Pause{ };
+		pause.paused = phase_ == Phase::Paused ? 1 : 0;
+		pause.playerNum = pausedBy_;
+		SessionManager::broadcast( &pause, sizeof( pause ) );
+	}
+
+	// 일시정지 중에도 멈춘 상태를 계속 보냄
+	if ( phase_ == Phase::Playing || phase_ == Phase::Paused ) {
 		auto state = Protocol::S2C_GameState{ };
 		for ( auto i = 0; i < Protocol::maxPlayers; ++i ) {
 			state.players[ i ] = match_.player( static_cast<std::uint8_t>( i + 1 ) ).toState( );
@@ -304,6 +383,17 @@ void GameLogic::render( ) {
 
 		auto ball = match_.ball( ).getState( );
 		SessionManager::broadcast( &ball, sizeof( ball ) );
+	}
+
+	// 골은 같은 틱의 상태, 공 다음에 보냄
+	if ( goalScored_ ) {
+		goalScored_ = false;
+
+		auto goal = Protocol::S2C_Goal{ };
+		for ( auto i = 0; i < Protocol::maxPlayers; ++i ) {
+			goal.scores[ i ] = scores_[ i ];
+		}
+		SessionManager::broadcast( &goal, sizeof( goal ) );
 	}
 
 	// 종료 후 준비가 풀린 것도 같이 알림
@@ -332,6 +422,10 @@ Match GameLogic::match_;
 std::uint8_t GameLogic::stage_ = 1;
 bool GameLogic::started_ = false;
 bool GameLogic::ended_ = false;
+bool GameLogic::goalScored_ = false;
+bool GameLogic::pauseChanged_ = false;
+std::uint8_t GameLogic::pausedBy_ = 0;
+float GameLogic::resumeT_ = 0.f;
 
 std::array<bool, Protocol::maxPlayers> GameLogic::joined_{ };
 std::array<Protocol::Character, Protocol::maxPlayers> GameLogic::characters_{ };

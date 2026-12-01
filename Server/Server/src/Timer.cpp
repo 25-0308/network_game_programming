@@ -58,6 +58,10 @@ void Timer::stopMatch( ) {
 	running_ = false;
 }
 
+void Timer::resumeMatch( ) {
+	running_ = time_ > 0 && !finished_;
+}
+
 double Timer::now( ) {
 	LARGE_INTEGER cnt;
 	QueryPerformanceCounter( &cnt );
