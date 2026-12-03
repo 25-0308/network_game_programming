@@ -53,7 +53,7 @@ namespace ServerGame {
         velo_ = Vec2(GameConst::ballStartVx, GameConst::ballStartVy);
     }
 
-    void Ball::onCollision(const AABB& box, float minPushSpeed) {
+    void Ball::onCollision(const AABB& box, float minPushSpeed, float topSlideSpeed) {
         const float restitution = GameConst::ballBoxRestitution;
 
         auto normal = pos_ - box.closestPoint(pos_);
@@ -100,6 +100,12 @@ namespace ServerGame {
         }
         if (vn < minPushSpeed) {
             velo_ += normal * (minPushSpeed - vn);
+        }
+
+        // 윗면에 얹혀 옆으로 거의 움직이지 않으면 경기장 안쪽으로 굴려 떨어뜨림
+        if (topSlideSpeed > 0.f && normal.y < -0.5f && std::abs(velo_.x) < topSlideSpeed) {
+            const float fieldCenter = (GameConst::fieldLeft + GameConst::fieldRight) / 2.f;
+            velo_.x = box.center.x < fieldCenter ? topSlideSpeed : -topSlideSpeed;
         }
 
         // 밀려난 위치가 벽, 천장, 바닥 밖이면 안으로 (속도는 다음 update에서 튕김)

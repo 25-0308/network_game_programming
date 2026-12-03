@@ -88,20 +88,7 @@ void GameLogic::onPlayerJoin( std::uint8_t playerNum ) {
 	joined_[ playerNum - 1 ] = true;
 	characters_[ playerNum - 1 ] = Protocol::Character::America;
 	ready_[ playerNum - 1 ] = false;
-
-	// 세션 수가 아니라 Join을 처리한 수로 셈
-	// 두 명이 거의 동시에 접속하면 상대가 세션에는 있어도 Join은 아직 큐에 남아 있을 수 있음
-	if ( joinedCount( ) < Protocol::maxPlayers ) {
-		std::cout << "상대 접속 대기\n";
-		return;
-	}
-
-	// 2명이 모이면 캐릭터 선택, 서로의 현재 선택을 알려 줌
-	phase_ = Phase::Select;
-	std::cout << "2명 접속 완료, 캐릭터 선택\n";
-
-	sendScene( Protocol::Scene::SelectCharacter );
-	sendSelections( );
+	entered_[ playerNum - 1 ] = false;
 }
 
 void GameLogic::onPlayerLeave( std::uint8_t playerNum ) {
@@ -126,6 +113,14 @@ void GameLogic::dropPlayer( std::uint8_t playerNum ) {
 	if ( phase_ == Phase::Playing || phase_ == Phase::Paused ) {
 		Timer::stopMatch( );
 		std::cout << "경기 중단\n";
+	}
+
+	// 남은 플레이어는 로딩 화면이면 계속 기다리고, 그 밖의 화면이면 타이틀에서 다시 입장
+	if ( phase_ == Phase::Waiting ) {
+		entered_[ i ] = false;
+	}
+	else {
+		entered_.fill( false );
 	}
 	phase_ = Phase::Waiting;
 	resumeT_ = 0.f;	// 재개 카운트다운 중에 나갔어도 취소
@@ -184,6 +179,14 @@ void GameLogic::onPacket( std::uint8_t playerNum, const char* data, int size ) {
 		onPause( playerNum, *pause );
 		return;
 	}
+	case Protocol::PacketType::C2S_Enter: {
+		auto enter = asPacket<Protocol::C2S_Enter>( data, size );
+		if ( enter == nullptr || enter->entered > 1 ) {
+			break;
+		}
+		onEnter( playerNum, *enter );
+		return;
+	}
 	default:
 		break;
 	}
@@ -192,9 +195,42 @@ void GameLogic::onPacket( std::uint8_t playerNum, const char* data, int size ) {
 		<< static_cast<int>( header->type ) << ", 크기 " << size << ")\n";
 }
 
+void GameLogic::onEnter( std::uint8_t playerNum, const Protocol::C2S_Enter& enter ) {
+	auto i = playerNum - 1;
+	bool entered = enter.entered != 0;
+	// 경기 중에는 입장 상태를 바꿀 수 없음 (일시정지 중 포함)
+	if ( phase_ == Phase::Playing || phase_ == Phase::Paused || entered_[ i ] == entered ) {
+		return;
+	}
+	entered_[ i ] = entered;
+
+	// 선택, 카운트다운 중 한 명이 나가면 상대는 로딩 화면에서 다시 기다림
+	if ( !entered ) {
+		if ( phase_ != Phase::Waiting ) {
+			phase_ = Phase::Waiting;
+			ready_.fill( false );
+			std::cout << "플레이어 " << static_cast<int>( playerNum ) << " 선택 화면에서 나감\n";
+			sendScene( Protocol::Scene::Loading );
+		}
+		return;
+	}
+
+	if ( !entered_[ 0 ] || !entered_[ 1 ] ) {
+		std::cout << "상대 입장 대기\n";
+		return;
+	}
+
+	// 둘 다 입장하면 캐릭터 선택, 서로의 현재 선택을 알려 줌
+	phase_ = Phase::Select;
+	ready_.fill( false );
+	std::cout << "2명 입장 완료, 캐릭터 선택\n";
+	sendScene( Protocol::Scene::SelectCharacter );
+	sendSelections( );
+}
+
 void GameLogic::onSelectCharacter( std::uint8_t playerNum, const Protocol::C2S_SelectCharacter& select ) {
-	// 경기 중에는 바꿀 수 없음 (일시정지 중 포함)
-	if ( phase_ == Phase::Playing || phase_ == Phase::Paused ) {
+	// 선택 화면에서만 바꿀 수 있음
+	if ( phase_ != Phase::Select && phase_ != Phase::Countdown ) {
 		return;
 	}
 
@@ -297,10 +333,11 @@ void GameLogic::update( ) {
 		break;
 
 	case Phase::Playing:
-		// 시간이 끝난 틱에는 진행하지 않고 종료, 다시 준비하면 재경기
+		// 시간이 끝난 틱에는 진행하지 않고 종료, 둘 다 다시 입장해서 준비하면 재경기
 		if ( Timer::isFinished( ) ) {
-			phase_ = Phase::Select;
+			phase_ = Phase::Waiting;
 			ready_.fill( false );
+			entered_.fill( false );
 			ended_ = true;
 			std::cout << "경기 종료 (" << static_cast<int>( scores_[ 0 ] ) << " : "
 				<< static_cast<int>( scores_[ 1 ] ) << ")\n";
@@ -427,6 +464,7 @@ std::uint8_t GameLogic::pausedBy_ = 0;
 float GameLogic::resumeT_ = 0.f;
 
 std::array<bool, Protocol::maxPlayers> GameLogic::joined_{ };
+std::array<bool, Protocol::maxPlayers> GameLogic::entered_{ };
 std::array<Protocol::Character, Protocol::maxPlayers> GameLogic::characters_{ };
 std::array<bool, Protocol::maxPlayers> GameLogic::ready_{ };
 std::array<std::uint8_t, Protocol::maxPlayers> GameLogic::scores_{ };

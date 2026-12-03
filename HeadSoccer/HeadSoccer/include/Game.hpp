@@ -10,6 +10,10 @@ public:
 	static bool init( HWND hWnd, POINT rsl, const wchar_t* serverIp );
 	static void start( );
 	static void release( );
+	// 타이틀 ARCADE: 서버에 입장을 알리고 로딩 화면으로
+	static void enterLobby( );
+	// 로딩, 캐릭터 선택 BACK: 입장을 취소하고 타이틀로
+	static void leaveLobby( );
 	static void sendSelection( bool confirmed );
 	static void toggleReady( );
 	// 결과 화면 RETRY: 접속을 유지한 채 타이틀로
@@ -31,6 +35,9 @@ private:
 
 	// 자기 플레이어 키(A, D, W, S)만 모아서 바뀌었을 때 C2S_Input 전송
 	static void sendInput( );
+
+	// C2S_Enter 전송
+	static bool sendEnter( bool entered );
 
 	// 받은 패킷 하나 처리
 	static void handlePacket( const std::vector<char>& packet );

@@ -18,6 +18,9 @@ HWND gHwnd;
 ATOM                MyRegisterClass( HINSTANCE hInstance );
 BOOL                InitInstance( HINSTANCE, int );
 LRESULT CALLBACK    WndProc( HWND, UINT, WPARAM, LPARAM );
+
+// 메인 루프 대신 Game::start를 부르는 타이머
+constexpr UINT_PTR frameTimerId = 1;
 INT_PTR CALLBACK    About( HWND, UINT, WPARAM, LPARAM );
 
 int APIENTRY wWinMain( _In_ HINSTANCE hInstance,
@@ -48,6 +51,9 @@ int APIENTRY wWinMain( _In_ HINSTANCE hInstance,
 	if ( !Game::init( gHwnd, { 1280, 720 }, serverIp.c_str( ) ) ) {
 		return FALSE;
 	}
+
+	// 메인 루프가 멈춘 동안(창 이동, 크기 조절)에도 수신과 화면 갱신이 이어지도록 타이머로도 호출
+	SetTimer( gHwnd, frameTimerId, USER_TIMER_MINIMUM, nullptr );
 
 	HACCEL hAccelTable = LoadAccelerators( hInstance, MAKEINTRESOURCE( IDC_HEADSOCCER ) );
 
@@ -171,16 +177,12 @@ LRESULT CALLBACK WndProc( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam 
 	}
 	break;
 
-	case WM_KEYDOWN: {
-		switch ( wParam ) {
-		case VK_ESCAPE:
-			if ( SceneHandler::getCurrSceneType( ) == SceneType::Title ) {
-				PostQuitMessage( 0 );
-			}
-			break;
+	// 창을 잡고 움직이는 동안에는 메인 루프가 멈추므로 타이머로 수신과 화면 갱신을 이어 감
+	case WM_TIMER:
+		if ( wParam == frameTimerId ) {
+			Game::start( );
 		}
 		break;
-	}
 
 	case WM_DESTROY:
 		PostQuitMessage( 0 );

@@ -17,6 +17,7 @@ namespace Protocol {
 		C2S_SelectCharacter = 1,
 		C2S_Input,
 		C2S_Pause,
+		C2S_Enter,
 
 		// 서버 -> 클라
 		S2C_Login = 101,
@@ -35,6 +36,7 @@ namespace Protocol {
 	// S2C_ChangeScene::scene (클라 SceneType과 순서 같음)
 	enum class Scene : std::uint8_t {
 		Title,
+		Loading,
 		SelectCharacter,
 		InGame,
 		Result,
@@ -95,6 +97,13 @@ namespace Protocol {
 	struct C2S_Pause {
 		PacketHeader header{ sizeof( C2S_Pause ), PacketType::C2S_Pause };
 		std::uint8_t paused;	// 1: 일시정지 요청, 0: 재개 요청
+	};
+
+	// 타이틀에서 ARCADE를 눌러 입장, BACK으로 취소
+	// 둘 다 입장해야 캐릭터 선택으로 넘어감 (그 전까지 로딩 화면)
+	struct C2S_Enter {
+		PacketHeader header{ sizeof( C2S_Enter ), PacketType::C2S_Enter };
+		std::uint8_t entered;	// 1: 입장, 0: 취소
 	};
 
 	// ---------------- 서버 -> 클라 ----------------
@@ -191,6 +200,7 @@ namespace Protocol {
 	static_assert( sizeof( C2S_SelectCharacter ) == 5 );
 	static_assert( sizeof( C2S_Input ) == 4 );
 	static_assert( sizeof( C2S_Pause ) == 4 );
+	static_assert( sizeof( C2S_Enter ) == 4 );
 	static_assert( sizeof( S2C_Login ) == 4 );
 	static_assert( sizeof( S2C_ChangeScene ) == 4 );
 	static_assert( sizeof( S2C_CharacterSelected ) == 6 );

@@ -103,12 +103,17 @@ void Game::step( ) {
 	InputHandler::update( );
 
 	if ( InputHandler::getKeyState( Key::Esc ) == KeyState::Tap ) {
-		// 경기 중에는 일시정지, 결과 화면에서는 RETRY 버튼과 같음
-		if ( SceneHandler::getCurrSceneType( ) == SceneType::InGame ) {
+		// 경기 중에는 일시정지, 결과 화면에서는 RETRY 버튼과 같음, 타이틀에서는 종료
+		// 한 번 누른 Esc는 지금 화면에서만 처리 (결과 화면의 Esc가 바뀐 타이틀에서 종료로 이어지지 않음)
+		auto scene = SceneHandler::getCurrSceneType( );
+		if ( scene == SceneType::InGame ) {
 			requestPause( );
 		}
-		else if ( SceneHandler::getCurrSceneType( ) == SceneType::Result ) {
+		else if ( scene == SceneType::Result ) {
 			returnToTitle( );
+		}
+		else if ( scene == SceneType::Title ) {
+			PostQuitMessage( 0 );
 		}
 	}
 	sendInput( );
@@ -162,6 +167,42 @@ void Game::sendInput( ) {
 	sentKeys_ = keys;
 }
 
+bool Game::sendEnter( bool entered ) {
+	auto enter = Protocol::C2S_Enter{ };
+	enter.entered = entered ? 1 : 0;
+	if ( !ClientNetwork::sendPacket( &enter, sizeof( enter ) ) ) {
+		// 끊긴 연결은 다음 poll에서 처리
+		std::printf( "C2S_Enter 전송 실패\n" );
+		return false;
+	}
+	return true;
+}
+
+void Game::enterLobby( ) {
+	// 둘 다 입장하면 서버가 S2C_ChangeScene으로 캐릭터 선택 화면을 보냄
+	if ( SceneHandler::getCurrSceneType( ) != SceneType::Title || !sendEnter( true ) ) {
+		return;
+	}
+	EventHandler::addEvent(
+		Event{
+			.type = EventType::ChangeScene,
+			.wParam = static_cast<DWORD_PTR>( SceneType::Loading )
+		}
+	);
+}
+
+void Game::leaveLobby( ) {
+	if ( !sendEnter( false ) ) {
+		return;
+	}
+	EventHandler::addEvent(
+		Event{
+			.type = EventType::ChangeScene,
+			.wParam = static_cast<DWORD_PTR>( SceneType::Title )
+		}
+	);
+}
+
 void Game::sendSelection( bool confirmed ) {
 	auto num = ClientNetwork::getPlayerNum( );
 	if ( num < 1 || num > Protocol::maxPlayers
@@ -188,8 +229,8 @@ void Game::returnToTitle( ) {
 		return;
 	}
 
-	// 접속은 유지, 서버는 경기 종료 때 이미 선택 단계로 돌아가 준비를 풀었으므로 보낼 패킷 없음
-	// 타이틀에서 ARCADE를 누르면 캐릭터 선택으로 다시 들어감
+	// 접속은 유지, 서버는 경기 종료 때 이미 입장과 준비를 풀었으므로 보낼 패킷 없음
+	// 타이틀에서 ARCADE를 누르면 로딩 화면으로 다시 들어감
 	EventHandler::addEvent(
 		Event{
 			.type = EventType::ChangeScene,
@@ -230,9 +271,13 @@ void Game::handlePacket( const std::vector<char>& packet ) {
 			if ( change->scene > Protocol::Scene::Result ) {
 				break;
 			}
-			// 일시정지 중 상대가 나가고 새 상대가 들어오면 경기 화면에서 바로 이 패킷을 받음
-			// 서버는 이미 경기를 끝냈으므로 일시정지도 풀어야 새 화면이 갱신됨 (step에서 SceneHandler::update)
-			paused_ = false;
+			// 입장을 취소하고 타이틀로 나온 뒤 늦게 도착한 전환은 무시
+			// 선택 화면은 로딩 화면에서만, 로딩 화면은 (상대가 나간) 선택 화면에서만 감
+			auto curr = SceneHandler::getCurrSceneType( );
+			if ( ( change->scene == Protocol::Scene::SelectCharacter && curr != SceneType::Loading )
+				|| ( change->scene == Protocol::Scene::Loading && curr != SceneType::SelectCharacter ) ) {
+				break;
+			}
 			EventHandler::addEvent(
 				Event{
 					.type = EventType::ChangeScene,
@@ -267,6 +312,10 @@ void Game::handlePacket( const std::vector<char>& packet ) {
 			// 일시정지 중에 상대가 나가도 서버는 경기를 끝냈으므로 일시정지를 풂
 			// (풀지 않으면 step에서 SceneHandler::update를 건너뛰어 타이틀 화면이 멈춤)
 			paused_ = false;
+			// 로딩 화면에서는 새 상대를 계속 기다림
+			if ( SceneHandler::getCurrSceneType( ) == SceneType::Loading ) {
+				break;
+			}
 			EventHandler::addEvent(
 				Event{
 					.type = EventType::ChangeScene,

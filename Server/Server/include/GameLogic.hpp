@@ -7,8 +7,8 @@
 
 // 게임 진행 단계
 enum class Phase : std::uint8_t {
-	Waiting,	// 상대 접속 대기 (1명)
-	Select,		// 2명 접속, 캐릭터 선택과 준비
+	Waiting,	// 두 명 모두 입장(C2S_Enter)하기를 대기
+	Select,		// 둘 다 입장, 캐릭터 선택과 준비
 	Countdown,	// 둘 다 준비, startCountdown초 뒤 경기 시작
 	Playing,	// 경기 중
 	Paused,		// 경기 중 일시정지 (Match::tick, 남은 시간 멈춤)
@@ -16,7 +16,7 @@ enum class Phase : std::uint8_t {
 
 // 게임 전체 흐름 (게임 로직 스레드에서만 실행)
 // 매 틱 플레이어 작업큐 1P, 2P를 번갈아 전체 작업큐로 가져와 순서대로 실행 -> 단계 진행 -> 클라에 전송
-// 대기 -> 선택 -> 카운트다운 -> 경기 (<-> 일시정지) -> (시간 종료) 선택, 도중에 나가면 대기로
+// 대기 -> 선택 -> 카운트다운 -> 경기 (<-> 일시정지) -> (시간 종료) 대기, 도중에 나가도 대기로
 // 패킷 처리, 전송, 소켓 닫기는 여기서만 함
 class GameLogic {
 public:
@@ -48,6 +48,9 @@ private:
 
 	// PlayerJoin을 처리했고 아직 PlayerLeave가 오지 않은 플레이어 수
 	static int joinedCount( );
+
+	// 입장, 입장 취소: 둘 다 입장하면 캐릭터 선택으로, 선택 중 취소하면 다시 대기로
+	static void onEnter( std::uint8_t playerNum, const Protocol::C2S_Enter& enter );
 
 	// 캐릭터 변경, 준비, 준비 취소
 	static void onSelectCharacter( std::uint8_t playerNum, const Protocol::C2S_SelectCharacter& select );
@@ -98,6 +101,9 @@ private:
 
 	// Join 처리 여부 (게임 로직 스레드 기준의 접속 인원, SessionManager와 따로 관리)
 	static std::array<bool, Protocol::maxPlayers> joined_;
+
+	// 플레이어별 입장 여부 (ARCADE를 누르고 로딩 화면에 들어옴)
+	static std::array<bool, Protocol::maxPlayers> entered_;
 
 	// 플레이어별 선택 중인 캐릭터와 준비 상태
 	static std::array<Protocol::Character, Protocol::maxPlayers> characters_;

@@ -45,6 +45,7 @@ enum class ObjectType {
 
 enum class SceneType {
 	Title,
+	Loading,
 	SelectCharacter,
 	InGame,
 	Result,

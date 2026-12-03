@@ -138,7 +138,9 @@ namespace GameConst {
 	// 플레이어, 크로스바와 충돌 (원 vs 박스)
 	constexpr float ballBoxRestitution = 0.8f;
 	constexpr float ballPlayerMinPush = 300.f;	// 멈춘 공도 움직이는 플레이어에게 밀리도록
-	constexpr float ballCrossbarMinPush = 0.f;	// 크로스바 위에서는 굴러가거나 멈출 수 있음
+	constexpr float ballCrossbarMinPush = 0.f;
+	// 크로스바 윗면에 얹힌 공은 이 속도로 경기장 쪽으로 굴러 떨어짐 (멈추면 꺼낼 수 없음)
+	constexpr float ballCrossbarSlideSpeed = 150.f;
 
 	// 발차기로 더해지는 속도 (kickright는 +x, kickleft는 -x)
 	constexpr float ballKickVx = 2000.f;

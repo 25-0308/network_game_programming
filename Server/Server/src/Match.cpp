@@ -51,9 +51,9 @@ void Match::tick( ) {
 
 	const auto crossbarSize = Vec2( GameConst::crossbarWidth, GameConst::crossbarHeight );
 	ball_.onCollision( AABB{ Vec2( GameConst::leftCrossbarX, GameConst::crossbarY ), crossbarSize },
-		GameConst::ballCrossbarMinPush );
+		GameConst::ballCrossbarMinPush, GameConst::ballCrossbarSlideSpeed );
 	ball_.onCollision( AABB{ Vec2( GameConst::rightCrossbarX, GameConst::crossbarY ), crossbarSize },
-		GameConst::ballCrossbarMinPush );
+		GameConst::ballCrossbarMinPush, GameConst::ballCrossbarSlideSpeed );
 }
 
 void Match::resolveKick( Player& kicker, Player& target ) {

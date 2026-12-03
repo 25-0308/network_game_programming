@@ -86,12 +86,7 @@ void Button::mouseLbtnClicked( ) {
 	auto name = getName( );
 
 	if ( name == "arcade_btn" ) {
-		EventHandler::addEvent(
-			Event{
-				.type = EventType::ChangeScene,
-				.wParam = static_cast<DWORD_PTR>( SceneType::SelectCharacter )
-			}
-		);
+		Game::enterLobby( );
 	}
 	else if ( name == "left_up_button" || name == "right_up_button"
 		|| name == "left_down_button" || name == "right_down_button" ) {
@@ -110,13 +105,10 @@ void Button::mouseLbtnClicked( ) {
 		if ( !Game::canBack( ) ) {
 			return;
 		}
-		Game::sendSelection( false );
-		EventHandler::addEvent(
-			Event{
-				.type = EventType::ChangeScene,
-				.wParam = static_cast<DWORD_PTR>( SceneType::Title )
-			}
-		);
+		Game::leaveLobby( );
+	}
+	else if ( name == "loading_back_button" ) {
+		Game::leaveLobby( );
 	}
 	else if ( name == "result_exit_button" ) {
 		PostQuitMessage( 0 );

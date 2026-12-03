@@ -1,5 +1,6 @@
 ﻿#include "../include/SceneHandler.hpp"
 #include "../include/TitleScene.hpp"
+#include "../include/LoadingScene.hpp"
 #include "../include/CharacterScene.hpp"
 #include "../include/InGameScene.hpp"
 #include "../include/ResultScene.hpp"
@@ -7,11 +8,13 @@
 
 void SceneHandler::init( ) {
 	scenes_[ etoi( SceneType::Title ) ] = new TitleScene( "Title Scene" );
+	scenes_[ etoi( SceneType::Loading ) ] = new LoadingScene( "Loading Scene" );
 	scenes_[ etoi( SceneType::SelectCharacter ) ] = new CharacterScene( "Select Character Scene" );
 	scenes_[ etoi( SceneType::InGame ) ] = new InGameScene( "In Game Scene" );
 	scenes_[ etoi( SceneType::Result ) ] = new ResultScene( "Result Scene" );
 
 	assert( scenes_[ etoi( SceneType::Title ) ] != nullptr );
+	assert( scenes_[ etoi( SceneType::Loading ) ] != nullptr );
 	assert( scenes_[ etoi( SceneType::SelectCharacter ) ] != nullptr );
 	assert( scenes_[ etoi( SceneType::InGame ) ] != nullptr );
 	assert( scenes_[ etoi( SceneType::Result ) ] != nullptr );
