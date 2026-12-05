@@ -5,6 +5,8 @@
 #include "include/SceneHandler.hpp"
 #include "include/EventHandler.hpp"
 
+#include <fstream>
+
 #pragma comment(linker,"/entry:wWinMainCRTStartup /subsystem:console")
 
 #define MAX_LOADSTRING 100
@@ -22,6 +24,68 @@ LRESULT CALLBACK    WndProc( HWND, UINT, WPARAM, LPARAM );
 // 메인 루프 대신 Game::start를 부르는 타이머
 constexpr UINT_PTR frameTimerId = 1;
 INT_PTR CALLBACK    About( HWND, UINT, WPARAM, LPARAM );
+
+// 리소스와 server_ip.txt는 실행 경로 기준으로 찾으므로, 실행 경로에 assets가 없으면 assets가 있는 폴더로 옮김
+// exe 폴더부터 위로 올라가며 assets 또는 HeadSoccer/assets를 찾음 (빌드 폴더 x64/Debug의 exe를 바로 실행한 경우)
+static bool moveToAssetFolder( ) {
+	// 빌드하면 exe 옆에 assets/sounds만 복사되므로 폴더가 아니라 이미지 파일로 확인
+	auto hasAssets = [ ]( const fs::path& dir ) {
+		auto error = std::error_code( );
+		return fs::is_regular_file( dir / L"assets" / L"ball.png", error );
+	};
+	if ( hasAssets( L"." ) ) {
+		return true;
+	}
+
+	wchar_t exePath[ MAX_PATH ]{ };
+	GetModuleFileNameW( nullptr, exePath, MAX_PATH );
+	for ( auto dir = fs::path( exePath ).parent_path( ); !dir.empty( ); dir = dir.parent_path( ) ) {
+		for ( const auto& candidate : { dir, dir / L"HeadSoccer" } ) {
+			if ( hasAssets( candidate ) ) {
+				auto error = std::error_code( );
+				fs::current_path( candidate, error );
+				return !error;
+			}
+		}
+		if ( dir == dir.parent_path( ) ) {
+			break;	// 드라이브 맨 위
+		}
+	}
+	return false;
+}
+
+// 서버 IP를 정함: 실행 인자가 있으면 그것, 없으면 server_ip.txt, 그것도 없으면 같은 PC의 서버
+// server_ip.txt는 빈 줄과 # 줄을 건너뛰고 첫 줄을 IP로 씀
+static std::wstring findServerIp( LPWSTR cmdLine ) {
+	constexpr const wchar_t* spaces = L" \t\r\n";
+	auto arg = std::wstring( cmdLine ? cmdLine : L"" );
+	auto first = arg.find_first_not_of( spaces );
+	if ( first != std::wstring::npos ) {
+		return arg.substr( first, arg.find_last_not_of( spaces ) - first + 1 );
+	}
+
+	// assets처럼 실행 경로(프로젝트 폴더)에서 먼저 찾고, 없으면 exe 폴더에서 찾음
+	auto in = std::ifstream( L"server_ip.txt" );
+	if ( !in ) {
+		wchar_t exePath[ MAX_PATH ]{ };
+		GetModuleFileNameW( nullptr, exePath, MAX_PATH );
+		in = std::ifstream( fs::path( exePath ).parent_path( ) / L"server_ip.txt" );
+	}
+	auto line = std::string( );
+	while ( std::getline( in, line ) ) {
+		// 메모장이 UTF-8로 저장하면 맨 앞에 BOM이 붙음
+		if ( line.rfind( "\xEF\xBB\xBF", 0 ) == 0 ) {
+			line.erase( 0, 3 );
+		}
+		auto begin = line.find_first_not_of( " \t\r" );
+		if ( begin == std::string::npos || line[ begin ] == '#' ) {
+			continue;
+		}
+		auto ip = line.substr( begin, line.find_last_not_of( " \t\r" ) - begin + 1 );
+		return std::wstring( ip.begin( ), ip.end( ) );	// IP는 영문, 숫자만 있으므로 그대로 넓힘
+	}
+	return L"127.0.0.1";
+}
 
 int APIENTRY wWinMain( _In_ HINSTANCE hInstance,
 	_In_opt_ HINSTANCE hPrevInstance,
@@ -41,12 +105,13 @@ int APIENTRY wWinMain( _In_ HINSTANCE hInstance,
 		return FALSE;
 	}
 
-	// 실행 인자로 서버 IP를 받음 (예: HeadSoccer.exe 192.168.0.10), 없으면 같은 PC의 서버
-	// 실행 방법에 따라 인자 앞뒤에 공백이 붙어 오므로 잘라냄
-	auto serverIp = std::wstring( lpCmdLine ? lpCmdLine : L"" );
-	auto first = serverIp.find_first_not_of( L" \t" );
-	auto last = serverIp.find_last_not_of( L" \t" );
-	serverIp = ( first == std::wstring::npos ) ? L"127.0.0.1" : serverIp.substr( first, last - first + 1 );
+	if ( !moveToAssetFolder( ) ) {
+		MessageBoxW( gHwnd, L"assets 폴더를 찾을 수 없습니다.\nHeadSoccer.exe와 assets 폴더를 같은 폴더에 두세요.",
+			L"Head Soccer", MB_OK | MB_ICONERROR );
+		return FALSE;
+	}
+
+	auto serverIp = findServerIp( lpCmdLine );
 
 	if ( !Game::init( gHwnd, { 1280, 720 }, serverIp.c_str( ) ) ) {
 		return FALSE;

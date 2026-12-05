@@ -28,7 +28,9 @@ bool Game::init( HWND hWnd, POINT rsl, const wchar_t* serverIp ) {
 
 	// 시간은 서버가 관리하므로 접속이 안 되면 실행하지 않음
 	if ( !ClientNetwork::connect( serverIp, Protocol::serverPort ) ) {
-		MessageBoxW( hWnd_, L"서버에 접속할 수 없습니다.", L"Head Soccer", MB_OK | MB_ICONERROR );
+		auto message = std::wstring( L"서버(" ) + serverIp + L")에 접속할 수 없습니다.\n"
+			L"서버 실행 여부와 server_ip.txt의 IP 주소를 확인하세요.";
+		MessageBoxW( hWnd_, message.c_str( ), L"Head Soccer", MB_OK | MB_ICONERROR );
 		return false;
 	}
 
